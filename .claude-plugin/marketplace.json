@@ -1,0 +1,14 @@
+{
+  "name": "go-harness-local",
+  "owner": {
+    "name": "go-harness"
+  },
+  "plugins": [
+    {
+      "name": "go-harness",
+      "source": "./",
+      "description": "A guided development workflow from clear intent to verified implementation, with reusable testing, frontend, and React expertise."
+    }
+  ],
+  "description": "Local marketplace for the go-harness guided development and testing skills."
+}

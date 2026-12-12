@@ -1,0 +1,8 @@
+{
+  "name": "go-harness",
+  "version": "0.1.0",
+  "description": "A guided development workflow from clear intent to verified implementation, with reusable testing, frontend, and React expertise.",
+  "author": {
+    "name": "go-harness"
+  }
+}

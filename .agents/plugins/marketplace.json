@@ -1,0 +1,20 @@
+{
+  "name": "go-harness-local",
+  "interface": {
+    "displayName": "Go Harness"
+  },
+  "plugins": [
+    {
+      "name": "go-harness",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}
