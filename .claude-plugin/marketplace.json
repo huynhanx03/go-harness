@@ -7,8 +7,8 @@
     {
       "name": "go-harness",
       "source": "./",
-      "description": "A guided development workflow from clear intent to verified implementation, with reusable testing, frontend, and React expertise."
+      "description": "Reusable research, note-writing, planning, testing, frontend, and React workflows for Codex and Claude Code."
     }
   ],
-  "description": "Local marketplace for the go-harness guided development and testing skills."
+  "description": "Local marketplace for reusable go-harness research, note-writing, development, and testing skills."
 }

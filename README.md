@@ -13,6 +13,7 @@ One shared workflow skill set for Codex and Claude Code. Both plugins load the s
 | `systematic-debugging` | Find the cause of bugs and unexpected behavior before fixing them. |
 | `verify-work` | Review a change against its contract and report evidence. |
 | `testing` | Plan, write, run, review and assess frontend, backend, Go and full-stack tests. |
+| `research-notes` | Research, verify, explain and study material across subjects and repositories. |
 | `sync-specs` | Merge a change's selected spec deltas while leaving it active. |
 | `archive-change` | Close one or more active changes through their repository's native workflow. |
 | `react-engineering` | Build and review React state, composition, data flow, and performance. |
