@@ -16,6 +16,7 @@ One shared workflow skill set for Codex and Claude Code. Both plugins load the s
 | `research-notes` | Research, verify, explain and study material across subjects and repositories. |
 | `sync-specs` | Merge a change's selected spec deltas while leaving it active. |
 | `archive-change` | Close one or more active changes through their repository's native workflow. |
+| `software-engineering` | Design, implement and review code across languages, with Go-specific guidance. |
 | `react-engineering` | Build and review React state, composition, data flow, and performance. |
 | `frontend-ui-ux` | Design or refine a web interface around its product and components. |
 | `write-harness-skill` | Add a reusable skill or sharpen an existing one. |

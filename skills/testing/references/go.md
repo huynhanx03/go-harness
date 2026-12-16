@@ -206,7 +206,7 @@ docker events --filter type=container --filter event=start --filter image=postgr
 - After reproducing the full failure, inspect package globals, shared fixtures, cleanup, and `t.Parallel`. A test filter changes the shuffled test set, so narrowing is diagnostic rather than an exact replay; retain all implicated tests and confirm the causal order. Use `-race` when concurrent access is plausible. A sequential shared-state leak may not produce a race report.
 - Isolate or reset state at its owner, then rerun the failing seed and the requested suite. A green retry or added delay is evidence of variability, not proof of a fix.
 - Use `t.Parallel()` only after proving fixtures, global state, database rows, and test doubles are isolated and concurrency is intended.
-- For table subtests, parallelize only after each case has its own state and the captured row follows the module's Go language version. Go 1.22 and later give range variables per-iteration semantics; older modules need the version-appropriate capture pattern. Prefer a named slice when order should be stable and failures should appear in predictable order.
+- For table subtests, parallelize only after each case has its own state and the captured row follows the module's Go language version. Under Go 1.22 language semantics, range variables declared with := have per-iteration bindings. Assignment to an existing variable still shares it. Older modules need the version-appropriate capture pattern. Prefer a named slice when order should be stable and failures should appear in predictable order.
 
 ## Choose the real boundary for Go systems
 

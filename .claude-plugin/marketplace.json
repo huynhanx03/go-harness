@@ -7,7 +7,7 @@
     {
       "name": "go-harness",
       "source": "./",
-      "description": "Reusable research, note-writing, planning, testing, frontend, and React workflows for Codex and Claude Code."
+      "description": "Reusable software engineering, research, planning, testing, frontend, and React workflows for Codex and Claude Code."
     }
   ],
   "description": "Local marketplace for reusable go-harness research, note-writing, development, and testing skills."

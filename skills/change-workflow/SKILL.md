@@ -21,6 +21,8 @@ Read the request, prior decisions, repository instructions, working-tree status,
 | The user explicitly asked to sync a change's delta into durable specs while keeping the change active | `sync-specs` |
 | The user explicitly asked to archive one or more active changes | `archive-change` |
 
+For code design, implementation, simplification or review, apply `software-engineering` when relevant. Apply its bundled Go guidance for affected Go code.
+
 For React or frontend work, apply `react-engineering` and `frontend-ui-ux` where their code or visual decisions are involved.
 
 The full plugin provides every stage. When an optional stage skill is absent, apply the stage's brief description inline or stop at the user's requested boundary; never rely on files outside the installed package.
