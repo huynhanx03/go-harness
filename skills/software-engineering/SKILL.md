@@ -13,7 +13,7 @@ Deliver code that preserves the intended contract, fits the owning module and su
 2. Trace inputs, outputs, side effects and consequential failures. Identify compatibility, trust boundaries and ownership. State assumptions that could change correctness.
 3. Start with a cohesive implementation. Introduce boundaries for actual policies, lifetimes or independent change. Preserve public contracts and avoid speculative abstractions.
 4. Use the language's own type, error and resource conventions. Bound external work and protect sensitive data. Apply only guidance relevant to the change.
-5. Verify observable behavior with the project's checks and a meaningful failure case. Review findings should name location, consequence and a realistic check. Report evidence and remaining gaps.
+5. Before handing back code, use [Implementation quality](references/delivery-quality.md) to review the actual diff, run relevant checks and fix in-scope findings. Report evidence and remaining gaps.
 
 ## Included guidance
 
@@ -24,6 +24,7 @@ Deliver code that preserves the intended contract, fits the owning module and su
 - For a review of abstractions, layers, error handling or AI-generated complexity, use [Review patterns](references/review-patterns.md) to test costs and exceptions.
 - For services, workers and external operations, apply [Logging and traceability](references/logging.md) to cover lifecycle, outcomes, failures and sensitive data.
 - For writing or reviewing comments, doc comments, TODOs and workarounds, use [Clean code comments](references/comments.md).
+- For declaration order, struct and DTO placement, constants or file layout, use [File organization](references/file-organization.md).
 - For naming files, packages, functions or methods, read [Naming](references/naming.md).
 - For affected Go code, read [Go design](references/go-design.md) for version gates, packages, types, APIs, errors and context.
 - For implementing Go functions, slices, maps, pointers and resource handling, use [Go coding](references/go-coding.md).
