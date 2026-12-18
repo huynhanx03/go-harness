@@ -23,6 +23,7 @@ Deliver code that preserves the intended contract, fits the owning module and su
 - For design, simplification and review in any language, read [Shared engineering](references/shared-engineering.md). It covers cohesion, abstractions, architecture, failure handling and common generated-code mistakes.
 - For a review of abstractions, layers, error handling or AI-generated complexity, use [Review patterns](references/review-patterns.md) to test costs and exceptions.
 - For services, workers and external operations, apply [Logging and traceability](references/logging.md) to cover lifecycle, outcomes, failures and sensitive data.
+- For writing or reviewing comments, doc comments, TODOs and workarounds, use [Clean code comments](references/comments.md).
 - For naming files, packages, functions or methods, read [Naming](references/naming.md).
 - For affected Go code, read [Go design](references/go-design.md) for version gates, packages, types, APIs, errors and context.
 - For implementing Go functions, slices, maps, pointers and resource handling, use [Go coding](references/go-coding.md).
