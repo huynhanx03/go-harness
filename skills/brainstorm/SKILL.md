@@ -28,9 +28,9 @@ When the direction is clear enough, play it back briefly: intended outcome, audi
 Then continue only as far as the request authorizes:
 
 - Conversation only: summarize the direction and stop without editing artifacts.
-- Behavior contract requested: continue to `write-spec` when installed; otherwise capture the agreed observable behavior within this request.
-- A technical approach needs a durable decision: continue to `write-design` when installed; otherwise record only the consequential choice and rationale.
-- An implementation sequence requested: continue to `write-plan` when installed; otherwise map the agreed work to ordered tasks and checks.
+- Behavior contract requested: continue to `change-planning` in behavior specification mode.
+- A technical approach needs a durable decision: continue to `change-planning` in technical design mode.
+- An implementation sequence requested: continue to `change-planning` in implementation planning mode.
 - Implementation requested: use `change-workflow` when installed to select the remaining stages.
 
 If a material decision remains open, ask that question before writing a dependent artifact. If the user asked you to choose, record the assumption and its consequence and keep moving. Brainstorming allows read-only inspection and discussion; it does not authorize implementation or artifact edits by itself.

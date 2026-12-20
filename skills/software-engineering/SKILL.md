@@ -29,7 +29,14 @@ Deliver code that preserves the intended contract, fits the owning module and su
 - For affected Go code, read [Go design](references/go-design.md) for version gates, packages, types, APIs, errors and context.
 - For implementing Go functions, slices, maps, pointers and resource handling, use [Go coding](references/go-coding.md).
 - For Go resource ownership, workers, shared state or shutdown, read [Go concurrency and lifetime](references/go-concurrency.md).
+- For database queries and repository methods, use [Database queries](references/database-queries.md) for index design, parameter order and caller contracts.
 - For Go HTTP, SQL, startup or external effects, read [Go services](references/go-services.md).
+- For Go dependency wiring, module changes or caches, read [Go dependencies](references/go-dependencies.md).
+- For Go collection ownership, aliasing or serialization, read [Go data ownership](references/go-data-ownership.md).
+- For Go RPC, GraphQL or CLI integrations, read [Go integration boundaries](references/go-integrations.md).
+- For Go changes involving untrusted input, credentials or protected resources, read [Go security](references/go-security.md).
+- For Go symbol navigation, renames or changes with many callers, use [Go semantic navigation](references/go-navigation.md).
+- For Go metrics, tracing, alerts or profiling in production, use [Go observability](references/go-observability.md).
 - For Go tests, performance or analysis, read [Go verification](references/go-verification.md).
 - For concrete Go transformations, read [Go examples](references/go-examples.md).
 

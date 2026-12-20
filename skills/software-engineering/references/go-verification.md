@@ -31,3 +31,12 @@
 - Repeat benchmarks and compare variability before claiming improvement. Check allocations as well as time. testing.B.Loop is available on supported versions. Keep b.N for older lanes.
 - CPU profiles sample running work. Heap allocation and retained memory answer different questions. Block and mutex profiles reveal different sides of contention. Execution traces expose scheduling and waiting.
 - Compiler escape decisions and runtime behavior change across releases. Recheck optimizations after upgrades. Instrumented race runs are correctness evidence and unsuitable as normal performance baselines.
+
+## Go test mechanics
+
+- Use t.Helper in assertion helpers so failures identify the caller. Register t.Cleanup after acquiring a resource. A parent test's cleanup runs after its subtests complete.
+- Create fresh mutable fixtures and dependencies per case. A parallel subtest must not mutate shared fixtures. Check the module's loop semantics before capturing table values in parallel closures.
+- Do not combine t.Setenv with parallel tests or parallel ancestors. Prefer injected configuration and independent instances when tests need different environments.
+- Distinguish require-style prerequisites from assertions that can safely continue. Verify returned values and observable effects. A mock expectation alone cannot establish the behavior of a real database or network protocol.
+- For intermittent failures, preserve the failing seed, input and order. Repeat focused tests to investigate timing or state leaks. Use the race detector for exercised shared-memory paths and report its coverage limits.
+- For fuzz targets, include valid and invalid seeds and an explicit invariant. Keep minimized failures as regression inputs when appropriate. Treat coverage as a guide to unexercised paths, not proof of correctness.

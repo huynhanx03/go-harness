@@ -1,7 +1,4 @@
----
-name: write-design
-description: Use when agreed behavior needs a technical approach decision before implementation planning, especially across modules, services, data, or migrations.
----
+# Technical design
 
 Record the smallest technical design that lets an implementer build the agreed behavior without guessing about consequential architecture.
 
@@ -9,8 +6,8 @@ Record the smallest technical design that lets an implementer build the agreed b
 
 - Read repository instructions, the agreed behavior contract, current implementation, related plans, and working-tree changes.
 - Identify the actual interfaces, data ownership, dependencies, compatibility constraints, and patterns the change touches.
-- If the desired behavior is still materially open, return to `brainstorm` or `write-spec` when installed; otherwise resolve the outcome before choosing an architecture.
-- Use this skill only when a design decision affects multiple tasks, system boundaries, data or API contracts, security, reliability, performance, migration, or a meaningful alternative. Keep a local implementation choice in the plan when it has no cross-task consequence.
+- If the desired behavior is still materially open, return to `brainstorm` or the behavior specification guidance; otherwise resolve the outcome before choosing an architecture.
+- Use this guidance only when a design decision affects multiple tasks, system boundaries, data or API contracts, security, reliability, performance, migration, or a meaningful alternative. Keep a local implementation choice in the plan when it has no cross-task consequence.
 
 ## Make and record decisions
 
@@ -27,4 +24,4 @@ Record the smallest technical design that lets an implementer build the agreed b
 - Keep proposal, behavior spec, design, and task plan distinct. If the user asks for a complete native change, create its required artifact set in dependency order. An exact requested subset remains partial.
 - Do not implement code, initialize a workflow, or publish the design as an approved user decision.
 
-The design is ready when it honors the agreed behavior, explains consequential choices, and leaves no unresolved decision that would make the plan guess at user intent or system contracts. Continue to `write-plan` when a task sequence is requested.
+The design is ready when it honors the agreed behavior, explains consequential choices, and leaves no unresolved decision that would make the plan guess at user intent or system contracts. Continue to implementation planning when a task sequence is requested.

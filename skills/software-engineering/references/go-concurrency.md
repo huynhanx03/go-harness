@@ -36,3 +36,10 @@
 - Use time.Duration with explicit units. Use elapsed time from time.Since for local durations. One overall deadline should bound all attempts, including backoff.
 - Stop timers and tickers when their owner exits. A ticker can drop ticks when the receiver is slow, so do not count ticks as elapsed time. Check timer channel semantics against the supported Go version before copying older drain patterns.
 - Bound shutdown independently of an already-canceled request. Drain work within the budget and report unfinished work. Cancellation alone cannot interrupt a dependency that ignores its context.
+
+## Context boundaries
+
+- Carry the caller's context through request work. Use context.TODO only when the caller cannot yet supply a context and the gap is explicit. Never pass a nil context.
+- A child deadline cannot extend the parent's deadline. Cancel derived contexts when their work finishes. Include retries and backoff in the overall budget.
+- Use context.WithoutCancel only when work must outlive the request. It retains values and removes the deadline and cancellation. Give detached work its own bounded lifetime and a supervised owner. Use a durable queue or outbox when delivery must survive process failure.
+- Store request metadata under private typed keys when an explicit parameter is unsuitable. Keep dependencies and required business inputs in parameters. When using context.AfterFunc, coordinate with the callback if stopping it races with resource cleanup.

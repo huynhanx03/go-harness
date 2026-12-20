@@ -1,7 +1,4 @@
----
-name: write-plan
-description: Use when an agreed product or system behavior needs a repository-specific implementation sequence and verification plan.
----
+# Implementation planning
 
 Turn the agreed outcome into ordered work that names real code, real dependencies, and evidence of completion.
 
@@ -9,7 +6,7 @@ Turn the agreed outcome into ordered work that names real code, real dependencie
 
 - Read repository instructions and the agreed spec or requirements. Check the current branch and working tree so the plan preserves existing changes.
 - Classify the work as greenfield, a new capability in an existing product, a behavior change, or a behavior-preserving refactor. Do not make an existing-code plan for a greenfield project or add product behavior to a pure refactor.
-- If the desired behavior is materially open, use `brainstorm` or `write-spec` when installed, or resolve it through focused discovery before task breakdown. If a consequential technical approach is open, settle it with `write-design` when installed or record an explicit dependency; do not hide it in an implementation task.
+- If the desired behavior is materially open, use `brainstorm` or the behavior specification guidance before task breakdown. If a consequential technical approach is open, settle it with the technical design guidance or record an explicit dependency; do not hide it in an implementation task.
 - Detect an established planning workflow. Read its root configuration, current capability spec, artifact schema, dependency graph, and artifact-specific instructions/templates. Use its task artifact and completion format when the request asks for a native change; do not create a competing plan or claim an incomplete artifact set is ready.
 - In an existing product, inspect the relevant route, feature, data flow, shared components, tests, and adjacent implementation patterns. Follow behavior from entry point to the layer that owns it. For greenfield work, inspect the manifest, repository conventions, existing assets, and available requirements; distinguish planned files from verified existing paths.
 - Read package scripts, tool versions, fixtures, and CI conventions. Verify existing paths and commands against the checkout. Label justified future paths as `Create`; derive commands from available scripts or mark new commands as proposed or conditional.
@@ -74,4 +71,4 @@ For a complete native change or implementation-ready handoff, follow the resolve
 
 The plan is ready when an engineer can follow it in sequence and verify each important result without guessing.
 
-For any native artifact workflow, or for multi-layer changes, substantial UI work, migrations, or long execution plans, read [Implementation plan quality](references/implementation-plan-quality.md).
+For any native artifact workflow, or for multi-layer changes, substantial UI work, migrations, or long execution plans, read [Implementation plan quality](implementation-plan-quality.md).

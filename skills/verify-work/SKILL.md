@@ -41,4 +41,4 @@ Call the change ready only when no blocking or important finding remains and eve
 
 If the review finds a likely root cause, use `systematic-debugging` before proposing a fix. A review request alone authorizes findings, not implementation.
 
-If the user explicitly requested both verification and archiving, finish the review first and pass its evidence and any blocking findings to `archive-change`. A verification-only request never archives the change.
+If the user explicitly requested both verification and archiving, finish the review first and pass its evidence and any blocking findings to `change-lifecycle` in archive mode. A verification-only request never archives the change.

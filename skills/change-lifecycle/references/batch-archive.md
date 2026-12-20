@@ -22,7 +22,7 @@ Show a compact per-change status before any operation when preflight finds warni
 - If deltas contradict, evidence is inconclusive, or the merge would erase one change's intent, stop the affected capability and ask for a decision. Do not guess or silently skip a delta.
 - Check target collisions and inspect all chosen merges before writing. Obtain each required spec-rule snapshot before the batch's first durable-spec write. Reuse valid snapshots rather than fetching them twice.
 
-Apply selected deltas with the semantic merge rules in [native spec synchronization](../../sync-specs/references/spec-sync.md). In a batch, keep the per-change and per-capability inclusion decision explicit. Validate and reread the combined durable specs before archiving changes that depend on them.
+Apply selected deltas with the semantic merge rules in [native spec synchronization](spec-sync.md). In a batch, keep the per-change and per-capability inclusion decision explicit. Validate and reread the combined durable specs before archiving changes that depend on them.
 
 ## Archive and report partial outcomes
 

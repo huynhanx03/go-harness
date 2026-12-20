@@ -6,16 +6,13 @@ One shared workflow skill set for Codex and Claude Code. Both plugins load the s
 | --- | --- |
 | `change-workflow` | Route a substantial change through only the stages it needs. |
 | `brainstorm` | Clarify an early idea through grounded discovery and decisions. |
-| `write-spec` | Define behavior, scope, and observable acceptance. |
-| `write-design` | Record technical choices that affect multiple implementation tasks. |
-| `write-plan` | Map requirements to repository-specific tasks and checks. |
+| `change-planning` | Define behavior, technical decisions, and implementation tasks as needed. |
 | `execute-plan` | Implement an authorized plan while tracking task progress. |
 | `systematic-debugging` | Find the cause of bugs and unexpected behavior before fixing them. |
 | `verify-work` | Review a change against its contract and report evidence. |
 | `testing` | Plan, write, run, review and assess frontend, backend, Go and full-stack tests. |
 | `research-notes` | Research, verify, explain and study material across subjects and repositories. |
-| `sync-specs` | Merge a change's selected spec deltas while leaving it active. |
-| `archive-change` | Close one or more active changes through their repository's native workflow. |
+| `change-lifecycle` | Explicitly sync spec deltas or archive selected changes through the native workflow. |
 | `software-engineering` | Design, implement and review code across languages, with Go-specific guidance. |
 | `react-engineering` | Build and review React state, composition, data flow, and performance. |
 | `frontend-ui-ux` | Design or refine a web interface around its product and components. |

@@ -89,3 +89,21 @@ This helper takes ownership of the body and assumes a valid nonnegative limit be
 - Preserve omitted, null and empty JSON fields as required. Check existing clients before changing tags or introducing a new encoder.
 - Use table tests for distinct behavior. Name cases by outcome. Avoid assertions that only mirror implementation details.
 - Run gofmt, relevant go test and go vet checks. Use race tests for shared state and fuzz tests for parsers when relevant. Report unsupported checks.
+
+## Easily missed behavior
+
+- Use time.Time.Equal for instant equality. A comparison with == also compares representation details such as location and monotonic clock data. Normalize values before using them as map keys when the contract requires instant equality.
+- strings.Trim removes a set of characters from both ends. Use TrimPrefix, TrimSuffix or Cut for a literal delimiter. Check the found result when absence changes behavior.
+- A break inside a switch or select exits that construct. Use a labeled break or return when the enclosing loop must stop. A closed channel is always ready to receive; check the receive result and exit or disable that case to avoid a busy loop.
+- Deferred call arguments are evaluated when the defer statement runs. Closures can observe later variable values. Check named return values and shadowed errors when deferred cleanup changes a result.
+- A recover call handles a panic only in the same goroutine when called directly by a deferred function. Place recovery at an owned boundary only when the process policy can safely handle the panic. Report it without leaking sensitive values.
+- Preserve the distinction between a missing map key and a zero value when it matters. For type assertions on untrusted or variable inputs, use the comma-ok form and handle the unexpected type.
+- Avoid comparing function values except against nil. For enum values received from outside the package, handle unknown values explicitly. Preserve numeric and string values already used on the wire.
+
+## I/O and serialization
+
+- An io.Reader may return both data and an error. Process the returned bytes before handling the error. Treat io.EOF according to the protocol and detect truncated input when a complete frame is required.
+- An io.Writer may write fewer bytes than requested. Check both the count and error when the contract requires a complete write. Flush buffered writers and check the flush error before reporting success.
+- For JSON, decide how missing, null and zero fields differ. A pointer alone may not distinguish missing from explicit null when decoding. Use a presence-aware representation when the API needs all three.
+- Decode bounded input into the intended type. Check decoding errors and reject trailing values when the contract allows exactly one document. Use json.Decoder.UseNumber when decoding arbitrary numbers that must retain integer precision.
+- For public payloads, verify field names, omission rules and numeric ranges against existing clients. Serialization tags do not expose unexported fields in encoding/json.

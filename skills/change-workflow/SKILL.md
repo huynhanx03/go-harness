@@ -12,14 +12,12 @@ Read the request, prior decisions, repository instructions, working-tree status,
 | Situation | Stage |
 | --- | --- |
 | The goal or important user behavior is unsettled | `brainstorm` |
-| A new or changed behavior needs a contract | `write-spec` |
-| A consequential technical choice affects implementation | `write-design` |
-| The work has multiple dependent tasks or needs a handoff | `write-plan` |
+| A behavior contract, consequential technical design, or implementation sequence is needed | `change-planning`, selecting only the requested artifacts |
 | The user authorized implementation | `execute-plan` |
 | A bug, failure, or unexpected result needs investigation | `systematic-debugging` |
 | The user asked for review or completion needs evidence | `verify-work` |
-| The user explicitly asked to sync a change's delta into durable specs while keeping the change active | `sync-specs` |
-| The user explicitly asked to archive one or more active changes | `archive-change` |
+| The user explicitly asked to sync a change's delta into durable specs while keeping the change active | `change-lifecycle`, sync only |
+| The user explicitly asked to archive one or more active changes | `change-lifecycle`, archive |
 
 For code design, implementation, simplification or review, apply `software-engineering` when relevant. Apply its bundled Go guidance for affected Go code.
 
@@ -40,7 +38,7 @@ The full plugin provides every stage. When an optional stage skill is absent, ap
 - Skip behavior specs for behavior-preserving internal refactors. Capture the invariants in the plan and verification path.
 - Skip a separate design artifact when the repository and request leave no consequential technical choice open. Put a small local decision in the plan.
 - Reuse a named active change and its artifact workflow. Resolve its configured root, store, schema, and artifact dependencies before writing. Do not create parallel documents or initialize a workflow in a repository that does not use it.
-- Sync durable specs and archive changes only on an explicit request. Standalone sync leaves the change active. Never sync or archive as a side effect of implementation or verification; use the matching skill to follow the repository's native lifecycle and verify the result.
+- Sync durable specs and archive changes only on an explicit request. Standalone sync leaves the change active. Never sync or archive as a side effect of implementation or verification; use `change-lifecycle` in the explicitly requested mode to follow the repository's native lifecycle and verify the result.
 - A request to discuss authorizes conversation and read-only discovery. A request for a spec or plan authorizes those artifacts only. A request to implement authorizes in-scope implementation and its planned verification. Never expand into publishing, merging, deployment, or destructive work without the required authorization.
 - Ask only about a decision that materially changes outcome, scope, compatibility, or safety. Inspect evidence first. If the user asks you to decide, state the assumption and consequence and continue.
 - Preserve progress across stages. Do not ask the user to repeat confirmed decisions or approve the same scope at each handoff.

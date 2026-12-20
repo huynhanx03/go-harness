@@ -37,4 +37,4 @@ If one capability cannot be safely merged, do not silently claim a complete sync
 - Confirm the selected change is still active and its delta artifacts remain present. If the CLI cannot expose one of these postconditions, state that limitation.
 - Report each capability as synced, unchanged, blocked, or partially applied. Distinguish durable-spec edits from implementation verification.
 
-Do not archive the change, move its files, run lifecycle completion actions, mark tasks complete, or claim the implementation is correct. If the user asks to archive too, finish sync verification first, then use `archive-change` as a separate explicitly authorized operation.
+Do not archive the change, move its files, run lifecycle completion actions, mark tasks complete, or claim the implementation is correct. If the user asks to archive too, finish sync verification first, then use the [archiving guidance](change-archiving.md) as a separate explicitly authorized operation.

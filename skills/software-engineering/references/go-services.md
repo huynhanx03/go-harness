@@ -25,6 +25,8 @@
 
 ## SQL and transactions
 
+For index aware query shapes and repository parameter order, follow [Database queries](database-queries.md).
+
 - sql.DB manages a pool. Open may validate configuration without establishing a connection. Use PingContext when startup requires a connectivity check. Set pool limits according to capacity and observe waiting.
 - Use QueryContext and ExecContext with the caller's context. Close Rows, check Scan errors and check Rows.Err after iteration. Model SQL NULL explicitly when it differs from a zero value.
 - A sql.Tx holds a connection. Use that transaction for every participating operation. Defer rollback after successful BeginTx, then check Commit. Calling the pool during a transaction may execute outside it or wait for a connection.

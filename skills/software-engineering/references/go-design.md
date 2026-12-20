@@ -47,3 +47,10 @@
 - Capture the caller-visible behavior before changing structure. Preserve side-effect order, error identity, cleanup timing and wire shape. Run existing tests first when practical.
 - Extract one policy at a time. Compare success, error and partial-failure paths after each change. Keep independent rules separate when a shared helper would need unrelated mode flags.
 - Construct dependencies at startup. Keep a function parameter for a genuinely variable policy when a full interface would add little value. Avoid package globals for mutable dependencies.
+
+### Modernization and generated code
+
+- Prefer a supported standard library API when it preserves behavior. Check version requirements, nil handling, ordering, error semantics and wire output before replacing an implementation.
+- Scope modernization to the requested change. Record a deferred migration only when it has a concrete reason and a useful follow-up.
+- Treat generated files as outputs of their source and generator. Check generator versions and build constraints, update the source, and use the repository's generation workflow when regeneration is needed.
+- For library API changes, check downstream callers, interface satisfaction and compatibility across supported build tags. A successful build of one package covers only that configuration.

@@ -1,9 +1,6 @@
----
-name: sync-specs
-description: Use when the user explicitly asks to merge a change's delta specs into durable specs while keeping the change active.
----
+# Spec synchronization
 
-Sync updates durable product specs without closing the active change. Read [spec-sync.md](references/spec-sync.md) for the native adapter and merge safeguards.
+Sync updates durable product specs without closing the active change. Read [spec-sync.md](spec-sync.md) for the native adapter and merge safeguards.
 
 1. Resolve the named change, project root or store, and its artifact workflow. Do not initialize a workflow or guess a root.
 2. Read native change status to identify exact delta paths. Respect an explicit subset and stop on missing, ambiguous, or unsupported inputs before requesting spec-writing instructions.
