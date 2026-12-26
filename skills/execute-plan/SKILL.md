@@ -1,33 +1,43 @@
 ---
 name: execute-plan
-description: Use when the user authorizes implementation from an agreed plan or asks for a multi-step change to be built.
+description: Implements an agreed plan or multi-step change task by task, checks each task before the next, and keeps progress that survives an interrupted session. Use when the user says to implement, build, continue, resume, or finish a plan, spec, task list, or change with several steps, including when the plan is just pasted. Skip one-step edits and requests that only ask for a plan.
 ---
 
-Implement the agreed behavior task by task, preserving repository rules and reporting evidence accurately.
+Build the agreed behavior one task at a time. Report only what the evidence supports.
 
-## Establish the contract and progress
+## Before the first task
 
-- Read repository instructions, the user's latest scope, the behavior spec, technical design, implementation plan, and current working-tree diff.
-- Treat the user's confirmed behavior contract as authoritative. The plan provides order and implementation detail; update or pause when it conflicts with the contract.
-- In an artifact-driven project, use the active change's schema, task tracking, artifact paths, and execution instructions. Do not initialize a new workflow or create a competing task list.
-- Check existing task progress before starting. Resume at the first incomplete task; do not repeat completed work. Preserve unrelated changes and avoid overwriting user edits.
-- If a material product decision is unresolved, use `brainstorm` before the dependent task when installed, or ask the focused question inline. If a technical choice affects the plan, update the design or plan first.
+- Read the repository instructions, the user's latest scope, the spec, design and plan, and the working-tree diff.
+- The user's instructions and the repository's rules win over the defaults here. The agreed behavior outranks the plan, which supplies order and detail.
+- If the project tracks tasks in its own tool or file, use that. Do not start a second task list.
+- Run the existing checks for the area you will touch once, so a failure that was already there is not blamed on your change.
+- When resuming, trust the repository over notes: compare the recorded progress with the real files and commits, rerun the baseline if the code moved, and continue at the first unfinished task. An approval from an earlier session counts only if it is written down, and only for what it names.
 
-## Execute each task
+## For each task
 
-- Follow dependency order and finish one coherent, reviewable outcome at a time.
-- Use the testing skill when a task calls for a test strategy, test-first delivery, or suite review and the skill is installed. Exercise behavior at the layer that owns it. When appropriate and permitted by repository rules, write a failing test, confirm it fails for the expected reason, implement the smallest fix, and confirm it passes.
-- Keep tests, documentation, and verification with the task they belong to. Run the checks named by the agreed plan or user; do not claim unrun checks passed.
-- Delegate only tasks that can proceed without unresolved shared contracts. Give each assignment its outcome and scope, relevant files and instructions, dependencies and interface contract, allowed actions, verification command, and expected report. Sequence producer tasks before consumers and avoid parallel edits to the same unresolved interface.
-- Before accepting delegated work, inspect its diff, check scope and interface consistency, and run its authorized verification. An agent's completion summary alone is not evidence.
-- Keep producer and consumer interfaces consistent across tasks. Avoid unrelated cleanup, new abstractions without a real need, and unrequested dependencies.
-- Use an independent agent only when tasks are genuinely independent, their shared files and interfaces are understood, and the available harness supports delegation. Inline execution is the default for small or tightly coupled work.
-- If an implementation failure or unexpected result appears, stop layering guesses and use `systematic-debugging` when installed; otherwise reproduce, trace the first incorrect transition, test one root-cause hypothesis, and fix only that cause.
-- If the plan is wrong, inspect the spec and repository, state a narrow ruling for an implementation detail, and record it in the task artifact or a lightweight progress note. Ask the user when the correction would change agreed behavior, scope, or compatibility.
+1. Follow dependency order. Finish one reviewable result before starting the next.
+2. Test at the layer that owns the behavior. For a behavior change, write the failing test first when the repository allows it, and confirm it fails for the expected reason. Keep tests and documentation in the task they belong to. Use `testing` for strategy.
+3. Run the checks the plan names, plus the repository's own build, lint and tests for the code you touched. The plan limits what you build, not what you verify. Skip a check only when the user excluded it or it cannot run here, and say so.
+4. Mark the task done only when its result has evidence. Record the command, its result, and any decision you made with what it costs if wrong.
 
-## Track completion and hand off
+Keep the change inside the plan: no unrelated cleanup, no unrequested dependency, no abstraction without a second real need.
 
-- Mark a task complete only after its outcome and required verification have evidence. Keep durable progress in the plan's task markers; for work spanning sessions, add a short progress note only when the existing artifact cannot preserve state.
-- After the last task, review the change against the spec and plan. Use `verify-work` for substantial changes or when requested; otherwise report the checks actually run and any unverified requirements.
-- Do not commit, merge, publish, deploy, archive, or delete a worktree unless the user or applicable workflow explicitly authorizes it.
-- Report what changed, checks actually run and their results, incomplete tasks, decisions made, and remaining risks. A plan request alone does not authorize implementation.
+## When something does not fit
+
+- **A check fails or the result is unexpected:** stop stacking guesses and use `root-cause-debugging`.
+- **The plan is wrong on a detail:** check the spec and the code, choose the narrowest correction, update the spec, design or plan that owns the detail, and continue.
+- **The correction would change agreed behavior, scope or compatibility:** ask, and meanwhile finish the tasks that do not depend on the answer.
+- **Nobody can answer (headless, scheduled or delegated run):** take the safest reversible reading, state it as an assumption, and continue. Stop a task only when its next step is destructive, irreversible or outside the request. Then finish the rest, and end with the blocked task, the question, and your recommended answer.
+
+## Shared working trees and delegation
+
+- Uncommitted changes you did not make belong to someone else. Never run commands that discard or hide them, such as `git checkout -- <path>`, `git restore`, `git stash`, `git reset --hard` or `git clean`, and tell any delegate the same.
+- Work inline by default. Delegate only a task that is large, independent, and shares no unresolved file or interface with another.
+- Give a delegate the outcome, scope, relevant files, interfaces, allowed actions, the check to run, and the report you expect: done, done with concerns, needs context, or blocked. Never resend an unchanged brief to one that got stuck.
+- Record the base commit before delegating. Afterwards read the full diff from that commit and run the check yourself. A delegate's summary is not evidence.
+
+## Finish
+
+- Review the whole change against the spec. Use `verify-work` for a substantial change or when asked.
+- Do not commit, push, merge, publish, deploy or delete a worktree unless the user or a repository instruction authorizes it.
+- Report what changed, the checks run with their results, unfinished tasks, decisions made, and remaining risks.

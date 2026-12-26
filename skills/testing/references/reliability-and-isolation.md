@@ -1,53 +1,44 @@
 # Reliability and isolation
 
-Read this guide when tests are flaky, use shared fixtures or external systems, depend on time or randomness, start background work, or behave differently across local and CI runs.
+Use this guide when tests are flaky, share state, depend on time or randomness, start background work, or behave differently in CI.
 
-## Make each test own its mutable state
+## Give each test its own state
 
-Prefer a fresh fixture for each test or subtest. A mutex can prevent simultaneous memory access; it does not undo state changes or make two sequential tests independent. A test that passes alone but changes another test's result has leaked state.
+- Create records, clock, random source, temporary directory and browser context per test. A lock around shared data stops simultaneous access; it does not make two tests independent.
+- Set every field that decides the outcome in the test, not through a hidden default.
+- Register cleanup as soon as a resource exists, so that it runs on failure too.
+- Environment variables, the current directory, global clocks, singletons and fixed ports are shared by the whole process. Restore them, use a port chosen by the system, and do not run those tests in parallel.
+- Share an expensive server only when each test has its own data in it.
 
-- Give each test its own records, fake clock, random source, temporary directory, output file, and browser context when those resources are mutable.
-- Keep test names and setup aligned: set every field that affects the oracle instead of relying on an invisible factory default.
-- Register cleanup at the lifetime of the test that owns the resource. Close servers, databases, listeners, files, and worker processes on both success and failure paths.
-- Treat process-wide state such as environment variables, current directory, global clocks, singletons, ports, and static caches as shared. Restore it safely; do not run tests in parallel when the framework or resource cannot isolate it.
-- Share an expensive immutable service only when the test data is isolated and the service's contract permits sharing. A separate client or connection pool does not imply separate server-side data.
+Run a new test alone and with the full suite. If order may matter, use the runner's shuffle option and keep the seed. Shuffling finds a leak; only separate state fixes it. Run in parallel only when the state is separate.
 
-Run tests individually and in the project's normal suite. If order dependence is plausible, use the runner's shuffle or random-order feature and preserve the seed for exact replay. Shuffling helps discover leaks; creating independent fixtures fixes them. Parallel execution is a separate stressor and is safe only after fixture, cleanup, and external-resource ownership are clear.
+## Control time, randomness and outside input
 
-## Control time, randomness, and external inputs
+- Pass in a timestamp when the code needs one instant. Use a fake clock when it reads time repeatedly or sets timers.
+- Seed the random source and print the seed on failure.
+- Prefer recorded real responses or a contract check to handwritten fixtures that can drift. Remove credentials and personal data from recordings.
+- To replay a CI-only failure, keep its toolchain, browser, locale, time zone and flags.
 
-Use deterministic inputs whenever the expected behavior can be expressed that way:
+## Wait for signals
 
-- Pass a timestamp or cutoff when a calculation needs one instant. Use a controllable clock or fake timer when the system reads time repeatedly or behavior depends on timers.
-- Seed a random generator or inject a deterministic source when a particular sequence matters. Record the seed on failure; do not assert a flaky random outcome.
-- Use local servers, emulators, or controlled boundary fakes for deterministic error cases. Use recorded real responses or provider contract checks when handwritten fixtures could drift from an external API. Filter credentials, tokens, personal data, and other secrets before retaining recordings.
-- Preserve the relevant toolchain, runtime, browser, locale, timezone, feature flags, and environment when replaying a CI-only failure.
+- Wait for the event the promise names: a message, a stored row, a completion signal, a visible state. A deadline only catches a hang.
+- With no signal available, poll the condition with a deadline, read fresh state each time, and print the last state on timeout.
+- A cancelled worker has been asked to stop, not stopped. Wait for it to finish when its lifetime matters.
+- Use real time only when the elapsed time is the behavior.
 
-Do not freeze or replace more of the system than the claim needs. For a function that just compares timestamps, passing the timestamp is often simpler than adding a clock interface. Do not use mutable package globals as a shortcut; parallel tests can interfere through them.
+## Test concurrency on purpose
 
-## Coordinate asynchronous work with signals
+- Force the overlap with a barrier or a held dependency, then assert the invariant: one winner, no oversell, no duplicate, all workers gone. A loop of repeated runs raises the odds; it does not prove every schedule.
+- Test races that the contract or a past incident makes real.
+- A race detector sees unsynchronized memory access on the paths that ran. It says nothing about transaction isolation, idempotency or deadlock.
 
-Wait for the event the contract needs: a channel message, completion signal, visible state, request, response, navigation, or condition-based framework assertion. A duration passing is not evidence that work finished.
+## When a test is flaky
 
-- Use a synchronization primitive to establish ordering between the test and the worker. A timeout is a watchdog that fails a hang; it is not the success condition.
-- Distinguish a cancellation request from a worker that has observed cancellation, cleaned up, and exited. Assert the completion boundary when resource lifetime matters.
-- In browser tests, use locator assertions and explicit request/response gates for asynchronous UI. Do not make `networkidle` a universal readiness condition: polling, streaming, analytics, and long-lived connections may keep it from occurring or make it unrelated to the user-visible state.
-- Test a real timer interval only when timing is the behavior. Control the clock or timer for the boundary decisions, and keep any wall-clock watchdog finite and proportionate.
-- If no signal exists, consider whether an existing observable completion boundary is available. Bounded condition polling may be a last resort for an explicitly eventual contract; choose a real deadline, fresh observations, a useful timeout diagnostic, and never interpret retries as proof of determinism.
+1. Save the exact command, seed, environment and output before changing anything.
+2. Reproduce with the same command and test set. A narrower run can change the order, so treat it as a clue and not as a replay.
+3. Find the first wrong state. Decide between a product bug, shared state, uncontrolled time, response order, resource limits, and the environment. For a cause in product code, use `root-cause-debugging`.
+4. Fix the owner of the cause. A longer timeout, a sleep, a retry or a weaker assertion only hides it.
 
-Never replace a fixed sleep with a faster polling loop that has no bound. Never accept a retry that turns an intermittent red into an unreported green. Record flakes, reproduce with the original command and environment, and fix the cause: leaked state, uncontrolled time, response ordering, resource contention, or a true product race.
+A pass on retry is evidence of a flake, and the report must show it as one.
 
-## Test concurrency invariants, not a lucky schedule
-
-Concurrency tests should control the schedule enough to reach the risky overlap and assert a contract invariant afterward. Use a start barrier or held dependency to align competing operations; then inspect results and durable state such as one winner, no oversell, no duplicate event, or a complete worker shutdown.
-
-A data race is only one class of concurrency defect. Race detectors find unsynchronized memory access on paths they executed. They do not establish transaction isolation, correct locking policy, idempotency, absence of deadlock, or correctness for every event order. Stress repetitions and randomized scheduling increase the chance of finding a bug; they are evidence about the exercised runs, not a proof of all schedules.
-
-Ensure every goroutine, browser worker, queue consumer, and child process created by a test has a bounded, owned lifecycle. Do not use a cleanup timeout to conceal a worker that was never signaled to stop.
-
-## Diagnose without hiding the failure
-
-On a flaky failure, preserve the exact command, filters, seed, build tags, environment, runtime, and failure artifacts before changing them. Reproduce once in the same conditions, then use narrower runs to isolate likely causes; label a filtered run as diagnostic if filtering changes the order or population. Trace data and events across component boundaries to identify where the first incorrect state appears.
-
-Classify the result as a product behavior failure, test-oracle/setup failure, runner or collection failure, dependency/environment issue, or unresolved contract. Fix the cause at its owner. Do not add sleeps, broad retries, larger timeouts, skipped tests, weaker assertions, or silent fallbacks as a substitute for diagnosis.
-
+If the flake blocks others and cannot be fixed now, propose quarantine: move it to a separate, visible run with a named owner and a date or a maximum count. Do this only when the user or repository policy agrees. A quarantined test protects nothing, so say what is unprotected meanwhile.

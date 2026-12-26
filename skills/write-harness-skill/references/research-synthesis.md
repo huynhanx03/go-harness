@@ -1,77 +1,49 @@
 # Research synthesis
 
-Use this guide when a skill draws on multiple references, long guides, generated catalogs, or material with different licenses and intended users. For an explicitly exhaustive review, first follow [Complete reference audit](reference-audit.md).
+Use this when a skill draws on several sources, a large collection, or material with different licenses. Reading a source is not a reason to use it: select what changes a decision in the target skill.
 
-## Scope the research
+## Judge each candidate rule
 
-Start with the recurring user task the new skill should improve. In a focused update, inspect the candidate entrypoint, linked guidance, relevant data or tools, repository rules, and applicable license. For a complete collection review, use the audit procedure and coverage statuses in `reference-audit.md`.
+Record these in the maintainers' source file, outside the installed skills:
 
-Do not treat collection size as proof that every file applies. Select material that can change a decision or step in the target skill, but honor an explicit request for exhaustive coverage. Inspect relevant entrypoints and follow their links to decisions, constraints, evaluation methods, and edge cases.
+| Question | Why it matters |
+| --- | --- |
+| Which failure or repeated doubt does it address, and for which user task? | A rule without a failure is decoration. |
+| What does the source say it covers: language, library or service, public or internal, version from and to? | A rule copied without its scope gets applied where it is wrong. |
+| Which exceptions stand in the same section? | They are the first thing lost in a summary. |
+| How strong is it: must, prefer, or only an example? | An example is not a requirement. |
+| Who says so: specification, maintainer, measured result, or one author's habit? | It decides who wins a conflict. |
+| Which host, tool, framework or permission does it assume? | It may not work after installation. |
 
-Useful source layers include:
+Then choose:
 
-1. **Entry guidance:** when it triggers, the job it owns, and the expected result.
-2. **Supporting references:** detailed decisions, failure cases, examples, and review criteria.
-3. **Repository instructions:** legal notices, runtime, and distribution constraints.
-4. **Data and tooling:** catalogs, templates, scripts, or evaluators that may carry hidden dependencies.
+- **Keep** a rule that addresses the same failure and works in both hosts.
+- **Adapt** a rule whose reason holds but whose tools, product or permissions differ.
+- **Omit** a rule that is redundant, outdated, unsupported, or cannot be checked after installation. Note why, if someone is likely to add it back.
 
-Do not claim to have read files or datasets that were only inventoried. Keep coverage and any required legal traceability outside the installed skill package.
+When good sources disagree, prefer the one closest to the thing described, such as the language specification over a style guide. If neither is wrong, pick one default and state when the other applies. When copies of one guide differ, find the maintained version before using either.
 
-## Compare sources by decision
+Mark a rule that can expire with its version, and tell the installed skill to check the project's version before applying it.
 
-For each candidate technique, record:
+## Write an original text
 
-| Question                                              | Decision                                                    |
-| ----------------------------------------------------- | ----------------------------------------------------------- |
-| What failure or repeated uncertainty does it address? | Name the observed problem                                   |
-| Which user task needs it?                             | Identify the trigger and applicable project context         |
-| What does the source recommend?                       | Summarize the decision in your own words                    |
-| What evidence supports keeping it?                    | Cite the workflow, behavior, or evaluation result           |
-| What constraints does it assume?                      | Host, tool, framework, license, data, or permission         |
-| Where should it appear?                               | Entrypoint, conditional guide, script, template, or nowhere |
+- Turn the idea into a decision: when this holds, do that, and this shows it worked.
+- Combine sources around the decision. Do not follow one source's headings or sentences.
+- Take the general principle and leave behind the product-specific recipe.
+- Do not bundle catalogs, images, build output or evaluation files unless the installed skill needs them at run time and someone maintains them.
 
-Use more than one reference when a decision is consequential or guidance conflicts. Separate a broadly useful principle from a host-specific or product-specific recipe. Keep an idea only when it applies to the same user task and remains portable.
+## Respect licenses
 
-## Keep, adapt, or omit
+- Check the license at the root, in the folder, and on the single file or dataset. A repository license may not cover everything in it.
+- Share-alike or unlicensed text: reuse the idea only, in your own words.
+- Copied text, code or data needs its license notice shipped with it. If the notice cannot be kept, do not copy.
+- Keep quotations short, and only in the source file.
 
-- **Keep** a principle when it addresses the same recurring failure and fits both supported hosts.
-- **Adapt** it when the underlying decision helps but the source assumes another product, framework, permission model, or workflow.
-- **Omit** it when it is redundant, over-prescriptive, unsupported in the target environment, unrelated to the trigger, or impossible to verify after installation.
-- **Use a script or dataset** only when deterministic retrieval or generation is part of the skill's promised result and its dependencies can be installed and maintained.
-- **Use a reference file** when detail is needed only for a recognizable task branch. Link it from the entrypoint with a clear load condition.
+## Review a whole collection
 
-Do not copy an entire reference skill to make the new skill appear comprehensive. Do not bundle large catalogs, images, build artifacts, local absolute paths, or generated indexes unless they directly support the installed workflow and have a maintainable delivery plan.
+Use this only when the user asks for complete coverage.
 
-## Write an original synthesis
-
-Translate useful ideas into the target skill's actual decisions and workflow. A useful synthesis can be expressed as:
-
-```text
-Reusable idea → target decision → when to apply → evidence of success
-```
-
-Avoid paraphrase that preserves every sentence and heading from one source. Combine independent sources around a shared decision, resolve conflicts explicitly, and remove duplicated rules. Keep the language direct, specific to the target trigger, and self-contained after installation.
-
-For a long reference skill, lead with the answer, use scan-friendly headings, and keep each fact in one canonical place. For a large set of independent rules, use a small index and focused entries with rationale and examples. Treat compiled copies as generated output only when their canonical input and parity check are maintained.
-
-Preserve the user's instructions and established repository conventions. A source cannot authorize a broader action than the user's request or override product-specific access, safety, or test rules.
-
-## Preserve rights and limits
-
-- Check root and nested licenses plus item-level asset or dataset terms before redistributing adapted text, scripts, data, or assets. A repository-level license may not cover every bundled skill or asset.
-- For guidance that can change, record its authoritative basis, version, and review date in maintainer notes, then tell the installed workflow when it must recheck current project or host documentation.
-- Keep direct quotations short and necessary. Prefer an independent explanation of the idea.
-- Keep inspiration names and links out of installed skill instructions. Preserve license notices and legally required attribution; any other provenance belongs in maintainer-only records.
-- Record why a useful-looking technique was left out when future maintainers might otherwise add it back.
-- Make no claim that the installed package contains every reviewed capability or dataset when it contains only a selected synthesis.
-
-## Review the synthesis
-
-Before implementing the skill, verify that:
-
-- Each kept idea maps to a real decision in the target task.
-- The new instructions are portable across Codex and Claude Code or name a conditional host-specific step.
-- The skill works without the research checkout and unlisted tools.
-- Required notices and licensing needs are preserved outside workflow prose.
-- Examples and data cannot be mistaken for real customer or product evidence.
-- The added guidance addresses a gap demonstrated by the source review or forward test.
+1. Fix the scope. List each checkout with its revision, file count and types. Mark items that are mentioned but absent as missing. Do not fetch replacements.
+2. Read every entry file and the references it links to. Include scripts, manifests, evaluations and license files that affect behavior. Compare copies by hash, and count duplicates once.
+3. Give every file or clearly bounded group one status: **read** in full, **parsed** as structured data, **indexed** by name, size or headings only, **missing**, or **excluded** with a reason.
+4. Report exact counts per status, what you added, what you left out and why, and what remains unread. Never report indexed as read, or a sample as a full review.

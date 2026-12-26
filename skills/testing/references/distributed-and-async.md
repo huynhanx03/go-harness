@@ -1,77 +1,60 @@
 # Distributed and asynchronous testing
 
-Read this guide when behavior crosses service, database, broker, webhook, RPC, worker, long-running workflow, or independently deployed version boundaries.
+Use this guide when behavior crosses services, a database plus a broker, webhooks, workers, long-running workflows, or versions deployed at different times.
 
-## State the guarantee before selecting the environment
+## State the guarantee first
 
-Write the promise as an observable result over a specific request, message, history, and failure point. Identify the system under test, each real or replaced dependency, the durable commit point, what the caller knows, and the recovery rule. A test proves only the conditions and boundaries it exercised.
+Write the promise for one message or request: who sends it, where it becomes durable, what the caller knows, and what happens after a crash. Then pick evidence for that question.
 
-Keep three questions distinct:
-
-| Question | Typical evidence |
+| Question | Evidence |
 | --- | --- |
-| Is the business rule or state transition correct? | Service/use-case test with an independent oracle |
-| Do consumer and provider agree on the interaction? | Consumer and provider verification against the same contract or schema |
-| Does delivery, persistence, deployment, or recovery work across the real boundary? | Integration or component test with the relevant dependency and configuration |
+| Is the rule right? | A test at the service or use case, no infrastructure |
+| Do both sides agree on the message? | Consumer and provider checked against the same contract |
+| Does delivery, storage or recovery work? | A test with the real broker, database or transport |
 
-A contract is the observable request, response, event, command, reply, status, header, and meaning a consumer actually relies on. Keep it minimal but complete for the consumer's decision. Verify the consumer sends and handles that interaction and the provider satisfies it. A schema-only check, mock-only client test, or one provider response does not prove the two running systems are compatible.
+Fidelity is chosen per boundary. A test can use a real database and a stubbed payment service. An emulator or in-memory broker leaves out some delivery rules: check its list of limitations before using it as evidence for one of them.
 
-Contracts do not prove the whole business workflow, real broker delivery, ordering, durability, transaction isolation, or exactly-once effects. Add those checks only where the behavior or risk requires them.
+## Contracts between services
 
-## Choose a layer that answers the question
+- A contract holds what the consumer relies on: request, response fields, status, headers, meaning. Nothing more.
+- Check that the consumer sends and handles the message, and that the provider really produces it. A schema check alone, or a test against a mock alone, proves neither side's behavior.
+- Cover what a rejection looks like once. Leave each validation rule to the provider's own tests, or the contract breaks whenever a rule is loosened.
+- A contract test does not show that data was stored or a side effect happened.
+- Set up provider data for each interaction. Never rely on an earlier test's request.
 
-1. Test pure event transformations and decision rules without starting infrastructure.
-2. Test stateful handlers or workflows with named initial state, input sequence, output, and state after each meaningful transition.
-3. Test message or RPC adapters against the public contract and serialization boundary.
-4. Use an in-memory topology or workflow test harness for controlled routing, event time, timers, and orchestration. State which broker or server semantics it omits.
-5. Start the real database, broker, schema registry, or RPC transport when its behavior—such as constraints, acknowledgements, redelivery, TLS, registration, or serialization—is part of the guarantee.
-6. Keep a small number of component or end-to-end tests for wiring and critical journeys that smaller tests cannot observe.
+## Messages and jobs
 
-Do not move every rule through the full service graph. Conversely, do not label a fully mocked test as evidence for a database, broker, RPC transport, or complete journey. A test can use a real database and a controlled payment stub, or a real service and a controlled downstream response; fidelity is chosen per boundary, not as an all-real/all-fake toggle.
+Pick the cases that can change the promise: duplicate, late, out of order, malformed, unsupported version, a message that always fails, retries used up, cancellation, partial processing.
 
-## Cover message and workflow behavior by contract
+For a handler that writes to a database and acknowledges a message, test each crash point that the design claims to survive:
 
-Consider the cases that can change the promise:
-
-- Duplicate, delayed, out-of-order, malformed, unsupported-version, or poison messages.
-- Retry limits, backoff, dead-letter or quarantine behavior, acknowledgements, cancellation, replay, and idempotency.
-- Event-time and processing-time boundaries, late arrivals, windows, and clock skew.
-- Schema evolution while old producers, consumers, or long-running executions remain active.
-- Partial success between a database write and publish/ack, including restart and recovery.
-- Key distribution, partitioning, state restoration, or rebalance when those properties are required by the claim.
-
-Do not mechanically add every item. Use the contract, architecture, known incidents, and failure impact to select cases; keep each selected sequence deterministic and its durable effects visible.
-
-For database-plus-message processing, model crash points separately:
-
-| Failure point | Required observation when the stated design promises it |
+| Crash | Expected when the design promises it |
 | --- | --- |
-| Before the database transaction commits | No partial durable business effect or inbox marker; the unacknowledged message can be retried |
-| After database commit but before broker acknowledgement | Redelivery is recognized and does not apply the business effect twice |
-| Acknowledgement before durable business state | Detect whether a crash could lose the business result; do not call the workflow safe if it can |
+| Before the commit | Nothing stored; the message is delivered again |
+| After the commit, before the acknowledgement | The second delivery changes nothing |
+| Acknowledged before the commit | The result can be lost. Report it; do not call the design safe |
 
-For an outbox/inbox design, verify that business state and the corresponding outbox/inbox record share the promised atomic boundary. Then test dispatcher and consumer retries at their own boundaries. A fake can test error handling and sequencing; it cannot establish database durability or broker acknowledgement semantics.
+- One successful delivery is not evidence of exactly-once processing. At-least-once delivery may repeat a message at any time.
+- A timeout does not mean that nothing happened. Test the promised way to find out: a stable id, a replay, or a reconciliation.
+- When reads lag behind writes, assert the final state with a deadline, and assert the stale read only if it is part of the promise.
 
-Separate a known rejection before commit from an unknown outcome after a timeout or lost response. Under an unknown outcome, test the stable request/event identity, replay or reconciliation path, payload-conflict behavior, and durable state. Do not assume that a timeout means no effect occurred.
+## Versions that run side by side
 
-## Preserve compatibility across versions and histories
+- List which old and new versions can meet during a rollout or a rollback. Test against the versions deployed now, not two copies built from the newest schema.
+- Give the old reader an unknown field, a missing field and a new enum value.
+- For interfaces defined by a schema, such as Protocol Buffers, compare the changed schema with the released one in CI using a breaking-change checker. It catches reused field numbers and changed types. It does not catch a changed meaning, which still needs a behavior test.
 
-When a schema or interaction changes, identify which old and new versions may coexist during deployment or rollback. Verify the consumer's actual request/response or message expectations against the provider version being built and, when necessary, versions still in production. Generate or retain artifacts for the real versions; generating both sides from the same newest schema does not model a mixed-version rollout.
+## Long-running workflows
 
-For long-running workflows, retain representative histories around changed branches: old commands, activity order, timers, signals, failures, retries, and open executions. Replay against new code when the workflow engine promises deterministic history compatibility. Keep fixtures stable and protect or anonymize production histories. A passing replay covers selected histories, not every execution or rollout topology.
+- Test timers, signals, failures and retries in the engine's test environment. It controls the clock, so never wait for real time. Replace the steps that call outside services; some environments run the real step unless you do.
+- When workflow code changes while executions are open, replay recorded histories against the new code. Include histories that stopped before and after the changed step.
+- Replay shows that the code still issues the same steps in the same order. Engines commonly do not compare step inputs or timer lengths. Check what yours compares, and assert those values in an ordinary workflow test.
+- A passing replay covers only the histories you replayed. Remove personal data from saved production histories.
 
-Use provider state or an isolated fixture to make each contract interaction independent. Do not depend on another test's earlier request to create hidden state.
+## Data and environment
 
-## Control data and environment risk
+- Generated events need matching keys and a sensible order. Data that fits the schema can still be impossible in the business.
+- Use isolated topics, schemas and namespaces, and clean up after a partial start.
+- Send no test traffic that charges, emails or writes to real systems.
 
-- Generated events must preserve the relationships needed to reach the behavior, such as matching join keys and meaningful event order. Schema-valid data is not automatically business-valid.
-- Prefer curated, deterministic, isolated data for repeatable integration tests. If sanitized production-derived data is essential, control access, retention, volume, and side effects.
-- Use a test broker or database with isolated topics, schemas, namespaces, and test-owned records. Clean up partially started environments and retain useful logs.
-- Do not send ordinary test traffic to production or trigger real charges, emails, or external writes. A production smoke or resilience exercise requires an explicit operational design, owner, blast radius, and stop condition.
-- Distinguish functional correctness from performance, load, stress, recovery-time, and scaling claims. Those need a defined workload, SLO or threshold, representative distribution, comparable environment, and side-effect controls.
-
-Wait for an output record, durable state, completion signal, or contract-defined condition. A bounded timeout is a hang guard; fixed sleeps do not prove processing completed.
-
-## Report the evidence boundary
-
-For each result, state the SUT, contract/version, dependencies run for real, dependencies replaced, initial state, sequence or failure point, durable oracle, command, and result. Separate test failures, environment failures, open business contracts, and untested guarantees. Never infer broker semantics from a topology driver, database rollback from a mocked call, production safety from one E2E journey, or exactly-once behavior from one successful delivery.
+Report which dependencies were real, which were replaced, and the crash point or sequence you exercised.

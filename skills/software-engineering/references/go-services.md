@@ -1,27 +1,39 @@
 # Go services
 
-### Network and service behavior
+## HTTP clients and servers
 
-- Reuse configured HTTP clients and transports. Propagate request context and set time budgets. Close response bodies and bound untrusted reads. Decide how status codes, malformed content, cancellation and timeout map to the caller's contract.
-- Bound retry attempts and total time. Respect cancellation during backoff and recreate request bodies when necessary. Replay writes only with a documented safety mechanism. Treat unknown write outcomes explicitly.
-- Forward only approved headers and redact credentials and sensitive payloads. Preserve public response fields and status behavior. Use httptest or an existing transport seam to exercise failures, timeouts and oversized responses.
-- Keep transactions within the resources they cover. Check commit errors. External side effects may require durable recovery. Verify database isolation and atomicity against the real adapter when the claim depends on them.
+- Reuse configured http.Client and Transport values. Propagate the request context and set a time budget: a zero Client.Timeout means no limit.
+- Non-2xx status codes do not cause Client.Do to return an error. Decide how status codes, malformed content, cancellation and timeout map to the caller's contract.
+- Close response bodies and bound untrusted reads. Read at most the limit plus one byte when oversized bodies must be rejected.
+- Set ReadHeaderTimeout on a server; without it and ReadTimeout, a slow client can hold a connection forever. Limit request bodies with http.MaxBytesReader, which returns an error at the limit, not io.LimitReader, which ends the input silently.
+- Decode into an operation-specific input shape. Enforce the expected content type where the API requires it. Choose unknown-field policy with compatibility in mind. Distinguish missing fields from explicit null and zero when the operation needs all three. Validate syntax, domain rules and authorization at the appropriate boundaries.
+- Map domain failures to stable response codes and safe messages. Keep internal diagnostics out of responses and log them as described in [Logging and traceability](logging.md). Forward only approved headers and redact credentials and sensitive payloads.
+- Test malformed, oversized, missing, slow and valid requests with httptest or an existing transport seam.
+
+## Retries and unknown outcomes
+
+- Bound retry attempts and total time. Respect cancellation during backoff and recreate request bodies when necessary.
+- A timeout after sending a write leaves its outcome uncertain. Replay a write only with safe semantics or idempotency the server enforces; an idempotency key alone guarantees nothing.
+- Distinguish rejected, failed, canceled and unknown outcomes. Match retry, reconciliation or user-visible recovery to the known state.
 
 ## Startup and configuration
 
 - Parse configuration once at the composition root. Distinguish absent, empty and invalid values where their meanings differ. Validate ranges and relationships before opening resources. Never print secrets when reporting configuration errors.
-- Construct dependencies in dependency order. Keep construction separate from starting workers or serving traffic. On failure, close already acquired resources in reverse order and preserve cleanup failures where relevant.
+- Keep construction separate from starting workers or serving traffic. For construction order and cleanup on failure, follow [Go dependencies](go-dependencies.md).
 - Prefer explicit startup from main over init side effects. Package initialization is suitable for local immutable data when it cannot fail or need external configuration. Keep tests able to construct the relevant component without starting the whole process.
-- Reuse clients and connection pools for the service lifetime. Document which owner closes them. Provide narrow dependencies to consumers that need substitution. Keep transaction-scoped handles within the transaction.
 
-## HTTP decoding and error mapping
+## Shutdown
 
-- Limit request bytes before decoding. Enforce the expected content type where the API requires it. Decode into an operation-specific input shape and reject trailing JSON values when the contract accepts exactly one document.
-- Choose unknown-field policy with compatibility in mind. Distinguish missing fields from explicit null and zero when the operation needs all three. Validate syntax, domain rules and authorization at the appropriate boundaries.
-- Map domain failures to stable response codes and safe messages. Keep internal diagnostics in the responsible logging boundary. Preserve cancellation and timeout distinctions. Test malformed, oversized, missing and valid requests.
-- Reuse configured http.Client and Transport. Propagate request contexts and close response bodies. Non-2xx status codes do not automatically cause Client.Do to return an error. Decide status semantics explicitly.
-- Limit response reads and detect overflow by reading at most the limit plus one byte when the contract requires rejecting oversized bodies. Bound total retry time and attempts, and respect cancellation during backoff.
-- A timeout after sending a write leaves its outcome uncertain. A retry needs safe semantics or server-enforced idempotency. Recreate request bodies consistently. An idempotency key alone provides no guarantee without server-side enforcement.
+- Handle SIGTERM as well as interrupt. Container platforms send SIGTERM first and kill the process when the grace period ends (30 seconds by default in Kubernetes). Keep the whole drain shorter than that.
+- For net/http, ListenAndServe returns as soon as Shutdown starts, so main must wait for Shutdown itself to return. Shutdown does not wait for hijacked connections such as WebSockets. [Go examples](go-examples.md) has a complete version.
+- For gRPC, GracefulStop waits for pending calls with no time limit. Run it in a goroutine and call Stop when the drain budget ends.
+- A failed bind or serve error must end the process, not leave it waiting for a signal.
+- Order: stop taking requests and messages, wait for owned workers, then close pools and flush telemetry.
+
+## Running in a container
+
+- CPU: before Go 1.25, or when the go line in go.mod is below 1.25, GOMAXPROCS defaults to the node's core count and a small CPU limit causes throttling. Set it from the CPU limit. From 1.25 the default follows the limit, not the CPU request; remove a manual setting only after checking what it was for.
+- Memory: when the container has a fixed memory limit and the Go process is its only large consumer, set GOMEMLIMIT (Go 1.19) 5 to 10 percent below it. The limit is soft and does not count memory allocated outside the Go runtime, such as by C libraries. Do not set it close to what the service normally needs: the process then spends its CPU in garbage collection instead of failing clearly.
 
 ## SQL and transactions
 
@@ -36,5 +48,4 @@ For index aware query shapes and repository parameter order, follow [Database qu
 ## Service boundaries
 
 - Keep data representation separate from decisions about allowed transitions. Place validation where the required facts are available. A simple transaction script can coordinate a use case without a separate class for every rule.
-- Use a consumer-owned repository contract when it protects policy from storage details. Keep transport mapping where field visibility or independent schema evolution requires it. Preserve public defaults and error semantics.
-- Distinguish rejected, failed, canceled and unknown outcomes. A timeout alone cannot establish whether a remote write happened. Match retry, reconciliation or user-visible recovery to the known state.
+- Use a consumer-owned repository contract when it protects policy from storage details. Keep transport mapping where field visibility or independent schema evolution requires it.

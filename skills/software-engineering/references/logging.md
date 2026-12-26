@@ -1,77 +1,80 @@
 # Logging and traceability
 
-Make operationally meaningful actions observable. Every deployed service, background worker and externally triggered operation needs a way to identify its start or receipt, outcome and consequential failures. Reuse the project's logging and telemetry facilities. Pure helpers and routine successful internal calls generally need no separate log.
+An operator must be able to find a failed operation, see why it failed and repeat it. Reuse the project's logger, field names and telemetry. Pure helpers and successful internal calls need no log.
 
-## Coverage
+## What to log
 
-- Record service startup, readiness transitions, shutdown and failed cleanup. Include safe configuration status and component names. Never dump configuration values.
-- Record request completion at the transport boundary with a route template, method, status, duration and correlation identifiers. Record unexpected failures once at the responsible boundary. For long-running work, record acceptance, meaningful state transitions and the terminal outcome.
-- Record dependency failures with the dependency name, operation, safe error category, duration and retry decision. Record retries or exhaustion when useful for diagnosis. Keep individual successful attempts at debug level or in metrics.
-- Record background job identity when permitted, attempt, outcome and elapsed time. Make retry, dead-letter and recovery decisions visible. Give detached work its own lifetime and correlate it with the initiating operation.
-- Record security-relevant decisions through the approved audit mechanism when required. Include safe actor references, action, target category, outcome and time. Restrict access and retention. Never expose private audit details in user-facing logs.
-- Distinguish a completion/access event from an error diagnostic and a required audit event. Each answers a different question. Avoid emitting the same exception at every layer.
+- **Service:** startup, readiness, shutdown and failed cleanup, with component names. Never dump configuration values.
+- **Unit of work:** one completion event per request or consumed message, with the route template or topic, method, status, duration and correlation ids. Include who called and what the call was about. Capture those identifying inputs before validation, so a rejected request can still be traced.
+- **Long-running work:** acceptance, meaningful state changes and the final outcome.
+- **Dependency failure:** dependency, operation, error, duration, retry decision, and the request id the dependency returned.
+- **Background job:** job identity, attempt, outcome and elapsed time. Make retry, dead-letter and recovery decisions visible. Correlate detached work with the operation that started it.
+- **Security decision:** use the project's audit mechanism when one is required: actor reference, action, target, outcome and time. Restrict access, and keep audit details out of user-facing text.
+
+A completion event, an error diagnostic and an audit event answer different questions. One failure may produce all three.
+
+## Who logs an error
+
+Default: add context, return the error, and log it once where it is handled: the request boundary, the consumer, or the code that swallows it and continues. A log at every layer makes one failure look like several, and the lower layer cannot know whether the caller will recover.
+
+- Code that swallows an error always logs it. No failure may be silent.
+- If the repository logs at every error check, do the same in new code, and never delete such a log as a duplicate.
+
+## What a failure log needs
+
+- The error itself, a stable message, the operation and an error category.
+- The ids needed to find and repeat the call: the entity id, the user or account id, the request id and trace_id.
+
+Ids belong in logs and traces. The limit on high-cardinality values applies to metric labels.
+
+~~~go
+// In the HTTP handler: the error is handled here, so it is logged here.
+if err := orders.Confirm(ctx, orderID); err != nil {
+    logger.ErrorContext(ctx, "order confirmation failed",
+        "operation", "confirm_order",
+        "order_id", orderID,
+        "request_id", requestID,
+        "error", err,
+    )
+    writeError(w, err)
+    return
+}
+~~~
+
+A lower layer would only wrap and return the error. Passing ctx to slog does not add trace ids by itself; the handler or tracing integration must do it.
 
 ## Severity
 
-Use the project's established levels consistently. Select severity by impact and expected action.
+Use the project's levels consistently. Choose by impact and expected action.
 
 | Level | Use | Examples |
 |---|---|---|
-| Debug | Detailed diagnostic information for investigation | Cache miss, retry scheduling, branch selection with safe fields |
-| Info | Normal lifecycle and significant successful operations | Service ready, job completed, request completion where access logging is enabled |
-| Warn | Recoverable degradation or unusual conditions requiring attention | Dependency retry after transient failure, queue pressure, fallback in use |
-| Error | An operation failed or an invariant broke | Exhausted retries, failed job, unexpected server error |
-| Fatal or panic | Process cannot safely continue, where supported | Unrecoverable startup failure at the process boundary |
+| Debug | Detail for investigation | Cache miss, each retry attempt, branch taken |
+| Info | Normal lifecycle and significant success | Service ready, job completed, request completed |
+| Warn | Something degraded and the operation continues | Retries exhausted with a fallback in use, queue pressure |
+| Error | The operation failed or an invariant broke | Failed request or job, unexpected server error |
+| Fatal | The process cannot continue, where supported | Unusable configuration at startup |
 
-Expected validation failures, missing records and client cancellations are often routine outcomes. Follow the service's severity policy. Avoid warning on every expected rejection. Emit a fatal event only at the process owner and preserve cleanup requirements. Go's slog has Debug, Info, Warn and Error levels. Return errors from lower layers.
+Validation failures, missing records and client cancellations are usually routine, so do not warn on each one. Only the process owner may emit a fatal event, after cleanup.
 
-## Structured fields
+## Fields
 
-- Use stable event messages and typed key-value fields. Keep field names consistent across services. Prefer the existing schema and naming convention.
-- Include timestamp, severity, service and environment from logger configuration where available. Include operation, outcome, duration with units, and safe error category when relevant.
-- Propagate trace and span context across process boundaries. Include trace_id and span_id from the active tracing integration and a validated request_id where appropriate. A request ID can correlate logs without a distributed trace. Do not trust arbitrary incoming values or put them into metrics labels.
-- Use route templates, dependency names and bounded outcome categories for metrics. Avoid user IDs, request IDs, full URLs and trace IDs as metric dimensions. High-cardinality fields can be appropriate in restricted logs or traces only when justified by policy.
-- Prefer one event with fields over interpolating dynamic values into the message. Keep messages stable for searching and alerting. Use sampling or rate limiting for repetitive diagnostics while preserving important failures and required audit records.
+- Use stable messages and typed key-value fields rather than values inside the message. Give durations a unit.
+- Configure the logger once at startup, with structured output, and take timestamp, severity, service and environment from that configuration. In Go, use log/slog when the project has no logger.
+- Propagate trace context across process boundaries and include trace_id and span_id. Validate an incoming request id before trusting it.
+- In metric labels use route templates, dependency names and bounded outcome categories. Never use user ids, request ids, trace ids or full URLs there.
+- Rate-limit or sample repetitive diagnostics. Never sample away failures or audit records.
 
 ## Sensitive data
 
-- Use an allowlist of fields. Exclude passwords, tokens, API keys, cookies, authorization headers, session identifiers, private keys, connection strings and raw credentials.
-- Avoid raw request and response bodies, query strings, full URLs, SQL parameters and exception strings that may contain secrets. Log safe categories and approved identifiers. Handle personal data under the project's retention and access rules.
-- Redact before the log call. A downstream filter alone can leave secrets in local output or telemetry. Do not assume hashing a secret makes it safe. Sanitize untrusted text to prevent log injection and excessive record size.
-- Never use a real secret in examples or tests. Verify redaction with synthetic sentinel values, including errors returned by dependencies. Test success, failure and debug paths.
+- Never log passwords, tokens, API keys, cookies, authorization headers, session identifiers, private keys, connection strings or payment data. Prefer a user id to a name, phone number or address, and follow the project's privacy rules.
+- Do not log whole bodies, query strings or full URLs. Pick the fields you need.
+- If an error text can carry one of these, remove that part and keep the rest. Do not drop the error.
+- Log chosen fields, never a whole object. A redacting method on a secret type does not cover every path: in Go, a type whose String and LogValue both redact is still printed raw by json.Marshal, by %#v, and by slog's JSON handler when it sits inside a struct.
+- Redact before the log call, because a downstream filter leaves the secret in local output. Escape and truncate untrusted text. Hashing a secret does not make it safe to log.
 
-## Go implementation
+## Verify
 
-Use the existing logger, or log/slog on supported Go versions when no project logger exists. Configure the handler and minimum level at startup. Choose structured output for machine ingestion. Inject the logger into owners that need it, or use the project's established context integration.
-
-~~~go
-// At the request boundary, after the operation completes.
-logger.LogAttrs(ctx, slog.LevelInfo, "request completed",
-    slog.String("route", routeTemplate),
-    slog.String("method", method),
-    slog.Int("status", status),
-    slog.Int64("duration_ms", elapsed.Milliseconds()),
-    slog.String("request_id", requestID),
-)
-~~~
-
-This fragment assumes the fields have been validated and approved for logging. Add trace identifiers through the configured handler or tracing integration when available. Passing a context to slog does not automatically add trace IDs.
-
-~~~go
-// At the boundary that owns the failed operation.
-logger.ErrorContext(ctx, "order confirmation failed",
-    "operation", "confirm_order",
-    "error_code", safeErrorCode,
-    "request_id", requestID,
-)
-~~~
-
-Return the underlying error according to the caller contract. Do not log raw err when it can contain credentials, SQL values or private data. Use a safe classification and restricted diagnostic mechanisms when more detail is required.
-
-## Verification
-
-- Exercise a successful request, a rejected request, a dependency timeout and a failed background job. Confirm the expected events, levels and correlation fields.
-- Check that a single failure has one terminal diagnostic, with any access and audit events serving distinct purposes.
-- Capture structured output with synthetic secrets in headers, payloads and dependency errors. Assert the secrets are absent at every enabled level.
-- Confirm trace propagation across a real boundary when available. Verify behavior with tracing disabled and with sampling. Check log volume under repeated failure.
-- Keep metrics for aggregate rates and latency, traces for operation relationships and logs for discrete events. Check alerting, retention and access controls with the owning service policy.
+- Exercise a success, a rejection, a dependency timeout and a failed job. From the logs alone, find the entity, the reason and the related calls.
+- Put a synthetic secret in headers, payloads and dependency errors, then assert that it appears at no enabled level.
+- Check correlation across a real process boundary, with tracing disabled and with sampling. Check log volume under repeated failure.

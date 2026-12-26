@@ -2,19 +2,17 @@
 
 Read this guide for Go-specific test design and implementation. Follow the module's Go version, existing libraries, package boundaries, and commands in `go.mod`, `go.work`, `Makefile`, package scripts, and CI.
 
-For a reusable package, broad package review, or detailed case inventory across exported operations, also read [Go package test design](go-case-design.md).
+For a reusable library, or a numeric or parsing package with several exported operations, also read [Go package test design](go-case-design.md). For a service, this guide is enough.
 
 ## Start from the behavior-owning boundary
 
 - Prefer package API, handler, service, or use case that owns the rule. A direct helper test is justified for a complex algorithm with many edge cases that is difficult to reach from above.
-- Use `package <name>_test` when the contract should be tested as an external caller sees it. Use the implementation package when testing an internal algorithm is necessary or package convention requires it. Do not use same-package access just to make assertions easier.
 - Keep test helpers in test files or test-only packages. A helper prepares useful state; it does not implement the expected result using production logic.
 - Follow repository conventions for standard `testing`, assertion libraries, mocks, generated fakes, build tags, and integration tiers. Do not add a dependency because a pattern is familiar.
 
 ### Select package and execution tier
 
-- Prefer an external `package name_test` when the goal is to prove the public package contract and clients should not reach unexported details. Use the implementation package only when an important complex algorithm cannot be reached clearly through the public behavior boundary or repository convention requires it.
-- Use a direct handler test with `httptest.NewRequest` and `httptest.NewRecorder` for handler behavior. Use `httptest.NewServer` with a real `http.Client` when the client's request, response, redirects, headers, or transport behavior are part of the claim. A recorder does not exercise HTTP transport.
+- Follow the package's existing choice between `package name` and `package name_test`; Go supports both. An external test package suits a library whose exported API is the contract, and is the way out of a test import cycle. In either one, assert through the behavior callers use, not unexported fields.
 - Use standard test utilities such as `t.TempDir`, `t.Cleanup`, `httptest`, and `iotest` before inventing an equivalent helper. `iotest` readers and writers can force partial reads, timeouts, and errors for I/O contracts.
 - Build tags, environment gates, and `testing.Short()` can separate expensive or capability-dependent tests. Verify that a CI lane actually compiles, selects, and runs each required tier; a build-tagged test with no selecting lane is not evidence. Required test dependencies must not silently turn a CI skip into green.
 - Read the module and CI Go versions before relying on language or testing APIs. A newer test helper or loop-variable rule may not match the compiler used by the package or CI.
@@ -137,14 +135,12 @@ For each table-driven test:
 - Keep case setup independent. Do not mutate shared state between rows unless sequence is the behavior being tested.
 - Report `got` and `want`, the meaningful input, and a useful diff for structures.
 - Use a slice when deterministic case order helps diagnosis. Avoid index-only names and unexplained map iteration.
-- Check the module's Go version before using parallel subtests or closure patterns. Do not copy an obsolete loop-variable workaround without checking the language version.
 
 Use separate test functions when the behavior, setup, expected error semantics, or verification differs. Tables are a readability tool, not a coverage target.
 
 ## Fixtures and helpers
 
 - Create fresh state per test or per subtest unless shared state is part of the contract.
-- Use `t.TempDir()` for filesystem cases and `t.Cleanup()` for resources owned by the test.
 - Register cleanup with the test lifetime when a helper creates a database, server, connection, or process; a `defer` inside the helper runs when the helper returns, which may be before the test is done. `t.Cleanup` callbacks run when that test and its subtests finish, in last-in-first-out order.
 - Do not assume package initialization or `TestMain` is per-test setup. It runs at package/test-binary lifetime; recreate mutable business state per test even when an expensive immutable server is shared.
 - Treat environment variables and other process-wide state as shared. `t.Setenv` restores a value after the test but cannot be used by a parallel test or one with a parallel ancestor. A mutex around shared state does not remove sequential order dependence.
@@ -189,22 +185,11 @@ func TestMain(m *testing.M) {
 }
 ```
 
-- When teaching or implementing a package-scoped fixture, show the `TestMain` ownership and the per-test cleanup order. Compare the same test command before and after, and count runtime start events instead of inferring the count from fixture code. A Docker event watcher can filter by container image:
-
-```sh
-docker events --filter type=container --filter event=start --filter image=postgres:18-alpine --format '{{.Actor.Attributes.name}}'
-```
-
 - Keep per-test containers when startup is not material, isolation is uncertain, or the service is part of the behavior being verified.
 - Keep helper inputs explicit and defaults unsurprising. Make it easy to see which fields make this case succeed or fail.
 - Call `t.Helper()` in assertion or fixture helpers so failures point to the behavior test.
-- Keep tests order-independent. Shuffling can expose accidental order dependence, but it does not fix shared mutable state.
-- For an order-dependent Go failure, preserve the original command, package, installed Go toolchain version, flags, build tags, test filters, relevant environment, logs, and reported shuffle seed. The `go.mod` language version is not necessarily the toolchain used by CI.
-- First replay the full command and test set with the same toolchain and environment. Replace `-shuffle=on` with `-shuffle=<seed>` and preserve the original `-count` and other flags.
-- The seeded replay keeps the original repeat count. If CI ran one pass (by default or with `-count=1`), an explicit `-count=1` may bypass test-result caching; never use it instead of a larger CI count. The shuffle flag requires Go 1.17 or later; use the same CI toolchain when possible.
-- To discover order-dependent failures, use separate runs with fresh or distinct seeds and record each seed. `-count=N` repeats the same shuffled order; it does not try N different orders.
-- After reproducing the full failure, inspect package globals, shared fixtures, cleanup, and `t.Parallel`. A test filter changes the shuffled test set, so narrowing is diagnostic rather than an exact replay; retain all implicated tests and confirm the causal order. Use `-race` when concurrent access is plausible. A sequential shared-state leak may not produce a race report.
-- Isolate or reset state at its owner, then rerun the failing seed and the requested suite. A green retry or added delay is evidence of variability, not proof of a fix.
+- Keep tests order-independent. For an order-dependent failure, replay the full command with the same toolchain, flags, build tags and test filter, and pass the reported seed as `-shuffle=<seed>` (Go 1.17 or later). `-count=N` repeats one shuffled order, so use separate runs to look for other orders.
+- Then find the shared state: package globals, fixtures, cleanup, `t.Parallel`. Narrowing with a test filter changes the order, so it is a hint, not a replay. A sequential leak may not show up under `-race`. Reset the state at its owner and rerun the failing seed. A green retry is not proof of a fix.
 - Use `t.Parallel()` only after proving fixtures, global state, database rows, and test doubles are isolated and concurrency is intended.
 - For table subtests, parallelize only after each case has its own state and the captured row follows the module's Go language version. Under Go 1.22 language semantics, range variables declared with := have per-iteration bindings. Assignment to an existing variable still shares it. Older modules need the version-appropriate capture pattern. Prefer a named slice when order should be stable and failures should appear in predictable order.
 
@@ -212,7 +197,7 @@ docker events --filter type=container --filter event=start --filter image=postgr
 
 ### Services and external dependencies
 
-Use simple fakes or stubs for external services when the test needs to control a response, inject a specific failure, or make time deterministic. Assert what the service returns and what state it changes. Avoid mocking every internal method and asserting call counts when the behavior can be observed through the owning service.
+Use simple fakes or stubs for external services when the test needs to control a response, inject a specific failure, or make time deterministic. Assert what the service returns and what state it changes. Avoid mocking every internal method and asserting call counts when the behavior can be observed through the owning service: such a test fails on a harmless reorder and passes with broken SQL. Assert a call, its order or its count only when that is part of the contract, such as a payment sent exactly once or not at all.
 
 For a fake that implements a meaningful protocol or adapter contract, add a contract check against the real adapter or derive expected behavior from the actual dependency. A fake cannot prove that the real implementation follows the fake's assumptions.
 
@@ -220,8 +205,8 @@ For a fake that implements a meaningful protocol or adapter contract, add a cont
 
 Choose the HTTP boundary that matches the claim:
 
-- Call a handler with `httptest.ResponseRecorder` for routing, middleware, status, headers, and response behavior in-process.
-- Use `httptest.Server` and a real client when client/server transport behavior matters.
+- Call a handler with `httptest.NewRequest` and `httptest.NewRecorder` for routing, middleware, status, headers, and response behavior in-process. A recorder does not exercise HTTP transport.
+- Use `httptest.NewServer` and a real `http.Client` when redirects, connection handling, or other client/server transport behavior matters.
 - Use a real application server only when startup, registration, or runtime wiring is part of the risk.
 
 Check request decoding, response schema, status, authorization, significant state changes, and forbidden writes. A handler test with a mocked repository does not establish SQL filters, database constraints, or transaction behavior.
@@ -241,11 +226,12 @@ For rollback, inject failures at meaningful steps, then read persisted state thr
 ### Time, concurrency, and cancellation
 
 - Inject a clock or use the project's supported fake-time facilities when time is part of the rule.
-- Synchronize on channels, wait groups, or explicit events. A timeout can be a watchdog for a hung test; `time.Sleep` is not a signal that work completed.
+- Synchronize on channels, wait groups, or explicit events that the code already exposes. A timeout can be a watchdog for a hung test; `time.Sleep` is not a signal that work completed.
+- If the code exposes no signal, poll the visible result, such as a stored row or a fake's recorded call, until a deadline, and report the last value seen. Do not add a field, hook or wait group to production code only for a test.
 - Assert the externally visible outcome under a controlled schedule: balances, records, response ordering, cancellation result, or idempotent state.
 - Use the race detector when relevant and authorized. It detects data races on executed schedules; it does not prove database isolation, transaction correctness, idempotency, or every schedule.
 - Ensure goroutines and background work terminate before test cleanup.
-- If the behavior depends on timers and the target Go toolchain supports `testing/synctest`, consider its fake-time bubble and durable-blocking signals. Otherwise use the project's clock seam, an injected cutoff, or explicit channels. Check the installed toolchain; do not copy a new standard-library API into a module or CI that cannot compile it.
+- If the behavior depends on timers and the module builds with Go 1.25 or later, consider `testing/synctest`: time is fake, and `Wait` returns once every other goroutine in the bubble is durably blocked. It suits code without real network I/O. On older versions use the project's clock seam, an injected cutoff, or explicit channels.
 - A canceled `context.Context` requests that work stop; it does not prove the worker observed cancellation or exited. Assert the result and completion signal when worker lifetime matters, and keep a timeout only as a hang watchdog.
 
 ## Fuzz and property tests
@@ -256,14 +242,14 @@ Distinguish a seed regression run from an active fuzzing campaign. When a failur
 
 ## Coverage and benchmarks
 
-Use `go test -coverprofile` or an HTML coverage view to locate code that may lack execution. Coverage identifies which statements ran, not whether a wrong result would fail an assertion; it is not a correctness percentage or a reason to add trivial tests.
+Use `go test -coverprofile` or an HTML coverage view to locate code that may lack execution. By default a test measures only its own package, so add `-coverpkg=./...` when tests at a higher layer cover lower packages. Coverage identifies which statements ran, not whether a wrong result would fail an assertion; it is not a correctness percentage or a reason to add trivial tests.
 
-Write a benchmark only when performance is part of the question. Keep setup outside the timed loop when setup is not the measured work, make the result observable so the compiler cannot remove the operation, and compare repeated runs on comparable hardware with the project's benchmark tooling. A microbenchmark on a different machine, workload, or runtime does not establish production performance. Report the command and environment when making a performance claim.
+Write a benchmark only when performance is part of the question. Keep setup outside the timed loop when setup is not the measured work. In a `b.N` loop, make the result observable so the compiler cannot remove the operation; `b.Loop` (Go 1.24) keeps it alive by itself. Compare repeated runs on comparable hardware with the project's benchmark tooling. A microbenchmark on a different machine, workload, or runtime does not establish production performance. Report the command and environment when making a performance claim.
 
 ## Diagnose and report
 
 - Separate behavior failures from compile errors, fixture failures, unavailable services, and test-runner problems.
 - Use `errors.Is` or `errors.As` when callers depend on error identity or type. Assert exact error text only when it is a public contract.
-- Use `t.Fatal` when a test cannot continue because setup failed; prefer non-fatal checks for independent consequences that can still be diagnosed.
+- Use `t.Fatal` when a test cannot continue because setup failed; prefer non-fatal checks for independent consequences that can still be diagnosed. Call `t.Fatal` and testify `require` only from the goroutine running the test. In any other goroutine use `t.Error` or `assert`, or send the error back.
 - When asked to execute, run the closest relevant package or integration target first, then broader requested commands. Confirm the expected tests were collected and not skipped by build tags or environment gates.
 - Report the exact command and result. State which behavior the test protects, what it does not prove, any external service required, and any untested cases.

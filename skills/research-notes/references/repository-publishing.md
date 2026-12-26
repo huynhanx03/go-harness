@@ -26,7 +26,7 @@ Keep note content independent from chat context. Include citations and source me
 
 Write only the files authorized by the request. Preserve unrelated user changes. Do not rename or reorganize other notes just to make a preferred structure fit.
 
-Run a repository validator, renderer, or build only when the task asks for verification or the requested publishing workflow includes it. Choose the narrowest relevant command. Report its actual result; do not imply that a structural validator checked evidence quality or that a preview was visually inspected when it was not.
+After editing, run the repository's own validator or link check for the files you changed, unless the user excluded it. Run a full build or preview only when the task asks for it or the change affects rendering. Report the actual result; a structural validator does not check evidence quality, and a preview nobody looked at is not a visual check.
 
 Do not publish, deploy, submit, or send content externally unless the user explicitly requests that action. Saving a note in a repository is not the same as publishing it to a live site.
 

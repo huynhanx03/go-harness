@@ -6,16 +6,11 @@ Use this guide when the user supplies or asks about a book, long report, course,
 
 Confirm the work's title, author or responsible organization, edition or version, publication date, and format. For a book, capture the edition, chapter, and page or stable ebook location. For media, use timestamps and retain the original language where possible.
 
-If the user refers to a local book or source but does not remember its path, search the current workspace and other clearly relevant, accessible content locations before asking them to find it. Use filenames, catalogs, and document metadata to identify candidates; do not crawl unrelated caches or system directories. If no suitable source is found, state what you checked and ask for the path or an accessible copy.
+If the user refers to a local book or source but does not remember its path, search the current workspace and other clearly relevant, accessible content locations before asking them to find it. Use filenames, catalogs, and document metadata to identify candidates; do not crawl unrelated caches or system directories. If no suitable source is found, state what you checked and ask for the path or an accessible copy. If nobody can answer, continue with what is accessible and name the missing source.
 
-Establish what material can actually be inspected:
+Establish what can actually be inspected: the whole work or some chapters; full text, preview, slides, or transcript; searchable text, scan, or recording; the original edition or a translation, abridgment, or later revision.
 
-- a complete work or only selected chapters;
-- full text, preview, excerpt, abstract, lecture slides, or transcript;
-- searchable text, scanned pages, OCR, or recording;
-- original edition or a translation, abridgment, reprint, or later revision.
-
-Do not claim to have read a full book, course, or report when only part was accessible. Page numbers may vary between print, PDF, and ebook versions; use the locator from the inspected edition. OCR and machine transcripts can corrupt names, numbers, equations, negation, and technical terms; verify important wording against the page or recording when available.
+State partial access. Page numbers differ between print, PDF, and ebook, so use the locator from the edition you inspected. OCR and machine transcripts corrupt names, numbers, equations, and negation; check important wording against the page or recording.
 
 ## Choose the right kind of note
 
@@ -59,9 +54,3 @@ Compare sources on a shared question rather than summarizing them one by one. Fo
 - whether one work cites, updates, corrects, or independently tests another.
 
 Group findings by theme or claim. State what is agreed, what is conditional, what conflicts, and what remains unsupported. Do not present a citation count, repeated claim, or chapter coverage count as a measure of truth or completeness.
-
-## Keep questions grounded in what was read
-
-Derive study or oral questions from the inspected material and the user's learning goal. Questions may ask the learner to state the thesis, explain a mechanism, compare arguments, apply a concept, identify an assumption, or judge whether evidence supports a conclusion.
-
-Keep answers tied to chapter or page locators when possible. If a prompt requires knowledge outside the inspected sections, mark it as an extension question and research it separately before treating an answer as source-grounded.

@@ -1,120 +1,89 @@
 # Interaction and accessibility
 
-Use this guide when adding or changing controls, forms, navigation, feedback, data states, or custom interaction.
+Use this guide when adding or changing controls, forms, navigation, feedback or data states.
 
-## Choose the right control
+## Choose the control
 
-| User intent                                  | Prefer                                    | Check                                                                           |
-| -------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------- |
-| Go to another place                          | Link                                      | Destination and browser navigation behavior are clear                           |
-| Change something now                         | Button                                    | Verb describes the result; disabled state explains why when needed              |
-| Choose one of a few peer options             | Radio group, segmented control, or select | Selection is visible and keyboard behavior is standard                          |
-| Turn a preference on or off                  | Switch or checkbox                        | Label names the effect and current value is announced                           |
-| Move among peer views                        | Tabs                                      | Arrow-key behavior and selected state follow the component library              |
-| Reveal secondary actions                     | Menu button                               | Expanded state, item labels, keyboard navigation, and escape behavior work      |
-| Enter a value                                | Labeled input with appropriate type       | Format, requiredness, help, error, and autocomplete are clear                   |
-| Confirm a destructive or irreversible action | Dialog or explicit confirmation           | Object and consequence are named; focus remains contained and returns correctly |
+| User wants to | Use | Check |
+| --- | --- | --- |
+| Go somewhere | Link | Open in new tab, copy link and back work, even when the whole row is clickable |
+| Do something now | Button | The label names the action |
+| Pick one of a few options | Radio group or segmented control | All options visible at once |
+| Pick one from a short plain list | Native select | Works with the phone's own picker |
+| Pick from a long list | Combobox with search | Typed text, active option, no-match state |
+| Turn a setting on or off | Switch (applies at once) or checkbox (applies on save) | The label names the effect |
+| Move between views of the same thing | Tabs | The selected tab is in the URL when people share it |
+| Reach secondary actions | Menu button | Escape closes it and focus returns |
+| Confirm something destructive | Alert dialog | Names the object and the consequence; focus starts on the safe choice |
+| Do a short contained task | Dialog | Has a title; focus stays inside and returns to the trigger |
+| Learn one extra detail | Tooltip or popover | Nothing essential lives only here |
 
-Avoid a clickable `div` when a native button or link expresses the intent. Avoid a tooltip as the only place for essential instructions or status.
+Start from native elements, then the installed primitive. A clickable `div` has no role, no focus and no keyboard behavior. When a primitive already handles keys, focus and ARIA, do not add your own handlers on top.
 
-- Use an anchor or router link for route navigation, even when clicking the row is a convenience. Preserve modifier-click, context-menu, and copy-link behavior.
-- Use `role="toolbar"` only when the controls implement the toolbar keyboard pattern. Use a labeled group for controls that remain ordinary tab stops.
+Prefer undo to a confirmation for actions that can be reversed.
 
-## Model interactive states
+## Limits to check
 
-Define only the states the component can actually reach. Keep visual, keyboard, and assistive-technology feedback aligned.
+| What | Limit |
+| --- | --- |
+| Normal text, placeholders, text over images | 4.5:1 contrast |
+| Large text (24 px, or about 18.5 px bold) | 3:1 |
+| Control boundaries, icons that carry meaning, focus rings | 3:1 against what is next to them |
+| Pointer targets | 24 by 24 CSS pixels, or enough space around a smaller one. Go larger on touch-first screens; check the platform's guidance. |
+| Zoom and narrow width | Works at 320 CSS pixels wide without scrolling in two directions; tables, maps and code may scroll inside their own box |
+| Text zoom | Nothing lost at 200% |
+| Movement that starts by itself and lasts over 5 seconds | Can be paused, stopped or hidden |
 
-| State               | User signal                               | Behavior to verify                                         |
-| ------------------- | ----------------------------------------- | ---------------------------------------------------------- |
-| Default             | Label and current value                   | Control is discoverable and understandable                 |
-| Hover               | Subtle pointer feedback where applicable  | Meaning is not available to pointer users only             |
-| Focus-visible       | Clear outline or equivalent               | Focus is not clipped or hidden beneath sticky UI           |
-| Pressed or selected | Persistent current choice                 | Selection is distinguishable without color alone           |
-| Disabled            | Disabled semantics and reason when useful | It cannot activate; its label and context remain available |
-| Loading             | Progress or pending state                 | Duplicate submission is prevented and context is retained  |
-| Success             | Completion or saved state                 | Confirmation follows the actual successful action          |
-| Invalid or error    | Field or operation feedback               | Error identifies the problem and a recovery path           |
+Disabled controls are exempt from the contrast limit, but people still need to read why something is unavailable. Say it in nearby text.
 
-Do not use hover, color, animation, or icon change as the only way to reveal an important state.
+## Keyboard and names
 
-## Build reliable forms
+- Every action works without a pointer. The focus ring is always visible and is not hidden under a sticky header, drawer or toast.
+- Focus follows reading order. Fix the DOM order instead of using a positive `tabIndex`; `0` and `-1` are the only values to use.
+- Style `:focus-visible`. Never remove an outline without a replacement, and keep focus and selection visible in forced-colors mode.
+- Give every control an accessible name. Icon-only buttons name the action and the object ("Delete order 1042"). Hide decorative icons from assistive technology.
+- Use headings in order, landmarks, real lists, and tables with header cells.
+- After a route change, move focus or announce the new view, and keep scroll sensible.
+- Use `role="toolbar"` and similar composite roles only when the arrow-key behavior is implemented.
 
-- Put fields in the order the user can answer them. Group fields by decision and label each field visibly.
-- Mark required and optional fields where it helps users; do not make users infer requiredness from color or an asterisk alone.
-- Choose the right input type, autocomplete token, unit, and format. Preserve typed values after server errors.
-- Validate close to the field and at the point it is useful. Do not report an error before the user has a fair chance to answer.
-- Keep inline error text associated with the field. Put a summary at the top only for long forms or when users need to jump to multiple errors.
-- Distinguish client validation, server rejection, timeout, and successful save. Show whether unsaved changes remain.
-- For long or multi-step forms, explain progress, retain prior answers, support a safe back path, and summarize before an irreversible submit.
-- After submit, disable repeat submissions or make the action idempotent according to the existing application contract.
+| Pattern | Keys and state to verify |
+| --- | --- |
+| Tabs | Arrow keys move between tabs; the panel belongs to its tab |
+| Menu, listbox | Arrow keys move, Enter or Space chooses, Escape closes, focus returns |
+| Dialog | Focus enters, stays inside and returns; the page behind is inert; there is a visible close button |
+| Combobox | Name, expanded state, active option and "no results" are announced |
+| Accordion, disclosure | The trigger is a button with an expanded state |
 
-## Design feedback and recovery
+## Forms
 
-- Make feedback specific: what changed, what failed, and what the user can do next.
-- Keep success feedback near the completed task when context matters. A toast is appropriate for brief secondary confirmation; it should not replace visible saved state.
-- Use inline errors for local issues, a page-level message for a broad failure, and a retry action when retry is valid.
-- Preserve the difference between known values such as `false` or `0` and missing data. Show missing API values with an explicit unavailable or empty state; do not leave a loaded card or table cell blank. Use the destructive confirmation style consistently for irreversible actions.
-- Keep live status announcements outside `aria-busy` content that may defer assistive technology updates.
-- Preserve data on recoverable failures. Do not clear fields or selections when a request fails.
-- Use undo for reversible actions when it is safer and faster than a confirmation. Confirm actions when they are destructive, irreversible, or have important consequences.
-- For stale or partially loaded data, label the freshness or missing portion when it changes decisions. Keep current content visible when refresh can happen in the background.
+- Order fields the way people can answer them and group them by decision. Keep a visible label on every field; a placeholder is only an example.
+- Mark required or optional fields in words. Use the right input type, `autocomplete`, unit and format.
+- Do not report an error before the user has had a chance to finish the field. Put the error next to the field and link it with `aria-describedby` and `aria-invalid`. Add a summary on top for long forms.
+- Keep everything the user typed after any failure. Tell apart a validation problem, a server rejection, a timeout and a success.
+- Block a second submit while the first is pending. Say whether edits save at once or need a save action, and show unsaved changes.
+- In a multi-step form, keep earlier answers, allow going back, and review before an irreversible step.
 
-## Represent data states honestly
+## Feedback
 
-| State       | Meaning                                              | UI treatment                                                                     |
-| ----------- | ---------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Loading     | The request has not returned                         | Preserve page context; use stable placeholders only where content shape is known |
-| Empty       | The request succeeded and there are no items         | Explain the empty condition and provide a relevant next step                     |
-| Zero        | A real numeric value is zero                         | Render `0`, not a dash or empty cell                                             |
-| Unavailable | The value cannot be obtained or access is restricted | Say unavailable or restricted; do not infer zero or success                      |
-| Partial     | Some but not all values are present                  | Mark what is missing and keep valid values usable                                |
-| Stale       | Data is older than the user expects                  | Show its age or status when freshness affects decisions                          |
-| Error       | The request or action failed                         | Explain what failed and whether retry or correction is possible                  |
+- Say what changed, what failed and what to do next, close to where it happened. Use a page-level message only for a page-level failure.
+- A toast suits a short, minor confirmation. Errors, undo and anything the user must act on stay until dismissed, or also appear in a place that stays.
+- Announce results that appear without moving focus through a live region. Keep that region outside content marked `aria-busy`.
+- Show success only after the operation has succeeded.
+- Do not signal state with color, hover, icon or motion alone; add text or shape.
 
-Keep business thresholds in the domain or service contract. Do not treat every nonzero count as a warning unless the product defines that rule.
+## Data states
 
-## Use semantic and accessible structure
+| State | Meaning | Show |
+| --- | --- | --- |
+| Loading | No answer yet | Page context, and a placeholder only where the final shape is known |
+| Empty | Success, nothing there | Why, and the next useful step |
+| No match | Filters hide everything | Active filters and a way to clear them |
+| Zero | A real zero | `0`, never a dash |
+| Unavailable or restricted | No value or no access | Say which one |
+| Partial | Some values missing | The good values, with the gaps marked |
+| Stale | Older than expected | Its age, when that changes the decision |
+| Failed | The request failed | What failed, a retry when it can help, and the last good data |
 
-- Prefer native landmarks, buttons, links, headings, lists, tables, and form controls.
-- Keep headings in a logical outline. Use a table with header associations for genuinely tabular information; use a description list for name/value facts.
-- Give every control an accessible name. Give icon-only buttons a specific action label and hide decorative icons from the accessibility tree.
-- Associate help and error text with inputs. Announce async result changes when users need to know them without moving focus.
-- Keep focus order aligned with reading order. Manage focus for dialogs, popovers, menus, and route transitions using the installed primitive's established behavior.
-- Use ARIA only when native HTML and the component primitive do not provide the required meaning. Do not add roles that conflict with native semantics.
-- Check contrast, non-color status cues, focus visibility, and zoom/reflow with the project's accessible components and automated tools.
+## Verify
 
-## Check composite controls
-
-Use the installed primitive's established interaction pattern rather than adding custom key handlers by guesswork:
-
-| Pattern                  | Verify                                                                                                                                                |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tabs                     | Focus moves with the expected arrow keys; selection, panel relationship, and manual or automatic activation match the product behavior                |
-| Menu or listbox          | Trigger state is announced; arrow keys move through options; Enter or Space selects where expected; Escape closes; focus returns predictably          |
-| Dialog                   | A meaningful title is announced; focus enters the dialog, stays within it, and returns to the trigger; background content is not operable while modal |
-| Combobox or autocomplete | Input name, expanded state, active option, selected value, no results, and keyboard selection are communicated                                        |
-| Disclosure or accordion  | Expanded state is exposed; the trigger remains operable; expanded content follows the reading and focus order                                         |
-| Route or page update     | The new view is discoverable; focus and scroll are managed without trapping the user or losing context                                                |
-
-Avoid adding ARIA roles and event handlers to an existing primitive unless the required behavior is missing. Test the rendered result, since a correct component name does not prove its final DOM or focus behavior.
-
-## Check access beyond the default view
-
-- Test keyboard navigation without a pointer. Focus must be visible, follow a useful order, and remain unobstructed by sticky headers, drawers, toasts, or validation summaries.
-- Confirm controls remain usable at browser zoom and narrow reflow. Text must not disappear behind fixed elements or require page-wide horizontal scrolling for ordinary content.
-- Keep horizontal table-scroll controls in a footer or reserved gutter so they never cover cell values. Make the scroll affordance visible on touch devices and verify it updates at both ends.
-- For responsive drawers and dialogs, provide a visible close action in addition to Escape or backdrop dismissal. Verify focus returns to the trigger.
-- When a breakpoint swaps DOM branches, verify that focus and scroll behavior attach to the currently mounted branch and still work after opening, closing, or resizing.
-- Check status, selected, warning, success, error, and disabled states in grayscale or with a color-vision simulation when color carries meaning.
-- Verify that touch users can activate controls without hover-only instructions or tightly packed targets. Keep related hit areas large enough for the product's supported device and platform guidance.
-- Respect reduced-motion preferences. Preserve state changes and status feedback when animation is removed; do not make motion the only indication of progress or selection.
-- Check high-contrast or forced-colors behavior if the product supports it, particularly custom borders, focus rings, icon-only controls, and selected states.
-- For localization or RTL, read [Responsive design](responsive-performance.md) for mixed-direction values, logical layout, and directional icons.
-
-## Use automated checks well
-
-Run the project's accessibility linter, axe-based scan, or browser audit on the changed route when available. Resolve errors that affect names, roles, values, relationships, contrast, or keyboard behavior. Treat automated results as leads: manually verify custom widgets, meaningful announcements, focus movement, and the actual user task. A clean scan does not establish usable content or interaction.
-
-## Test the real interaction
-
-Follow the flow with a keyboard: Tab and Shift+Tab, Enter and Space, Escape, arrow keys, and focus return where relevant. Check touch behavior on small screens and test a failed or permission-limited path when it is part of the change. Automated accessibility checks supplement this pass; they do not prove the interaction is usable.
+Walk the changed flow with Tab, Shift+Tab, Enter, Space, Escape and the arrow keys. Repeat it by touch, at 200% zoom, with reduced motion, and with one failing request. When the project has an axe-based check or Playwright, scan the changed screen in each important state, such as an open dialog or a form with errors. A clean scan does not prove the task can be done; the keyboard walk does.

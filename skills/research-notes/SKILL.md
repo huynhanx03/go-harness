@@ -1,6 +1,6 @@
 ---
 name: research-notes
-description: Use when researching a topic into a reliable note, checking or improving evidence-backed learning material, preparing source-grounded oral practice, or adapting notes to an unfamiliar repository.
+description: Researches a question from inspected sources and turns the answer into a clear, cited note, or checks and improves an existing one. Use when the user asks to research, compare sources, find best practice, fact-check, summarize a book, paper or long document, write or fix study notes, keep two language versions in step, or be quizzed on material. Skip code documentation, and questions about why a system misbehaves.
 ---
 
 # Research Notes
@@ -20,19 +20,19 @@ When the user requests a combination, run only those modes in a useful order, su
 
 ## Establish the work
 
-Infer the intended reader, purpose, scope, depth, language, and deliverable from the request and available materials. Ask only for information that would materially change the research or result. Otherwise use a sensible default, state a consequential assumption briefly, and proceed.
+Infer the intended reader, purpose, scope, depth, language, and deliverable from the request and available materials. Ask only for information that would materially change the research or result. Otherwise, or when nobody can answer, use a sensible default, state a consequential assumption briefly, and proceed.
 
 When editing a repository, read its instructions and inspect only the relevant notes, content schema, examples, links, and validation conventions. Follow the existing structure when it serves the task. Treat project-specific conventions as local adaptations, not universal rules.
 
 ## Follow the evidence into the explanation
 
 1. **Frame the question.** Identify what must be answered, its context and time range, and any terms that could change the answer. Break a broad subject into answerable subquestions.
-2. **Research when needed.** Use available search and source-reading tools, or the material the user supplied. Prefer sources close to the claim being checked; verify source identity, version, date, relevant passage, and scope. For changing facts, check current primary or official material when available.
+2. **Research when needed.** Use available search and source-reading tools, or the material the user supplied. Prefer sources close to the claim being checked; verify source identity, version, date, relevant passage, and scope. Before you adopt a rule from a guide or standard, read its whole section and record what it covers and its exceptions. For changing facts, check current primary or official material when available.
 3. **Track important claims.** For substantial research, keep a compact claim-to-source map. Record exact locators, what each source supports or challenges, and the caveats that constrain the claim. A search result, abstract, citation, AI answer, or plausible recollection is a lead, not proof.
 4. **Resolve or preserve uncertainty.** Compare conflicting evidence by definitions, population, method, time, units, and version. Distinguish direct support, qualified support, inference, assumption, missing information, and unresolved conflict. Do not turn “not found” or “not reported” into “does not exist.”
 5. **Teach the mechanism.** Organize the note around the reader's question. Explain prerequisites, how the idea works, a concrete example, meaningful variations or failure cases, and where the explanation stops applying. Use only the sections the subject needs.
-6. **Review the result.** Check material claims against the sources, recheck numbers and units, label unverified examples, preserve important disagreement, and verify that cited passages support the attached claims. Load the narrowest relevant guide below.
-7. **Deliver within scope.** Save or adapt content only when requested. Report unresolved evidence and actions actually performed; do not claim exhaustive research, validation, or publication without evidence.
+6. **Review the result.** Reopen the cited passage for each material claim and check that it supports the wording. Check that prose, tables and figures agree on values, units, versions and definitions, that inferences and unverified examples are labeled, and that important disagreement is still visible. A reader without this conversation must be able to follow the note.
+7. **Deliver within scope.** Save or adapt content only when requested. Report the main evidence limits and the checks actually performed. If a material claim is still unverified, narrow or label it, and say what evidence would settle it.
 
 ## Load only the relevant guide
 
@@ -43,7 +43,6 @@ When editing a repository, read its instructions and inspect only the relevant n
 - Read [Bilingual notes](references/bilingual-notes.md) when producing or reviewing paired language versions.
 - Read [Oral practice](references/oral-practice.md) when asking or assessing study questions.
 - Read [Repository publishing](references/repository-publishing.md) when adding or adapting content inside a repository.
-- Read [Quality review](references/quality-review.md) before handing off a substantial research note or a multi-part revision.
 
 ## Non-negotiable boundaries
 

@@ -1,88 +1,58 @@
 # Design direction
 
-Use this guide for a new page, new product identity, or redesign that changes the overall visual language. A local improvement inside a stable product can use its current system.
+Use this guide only for a new visual identity or a redesign that changes the overall look. For work inside an existing product, use its current system.
 
-## Build a fact-based brief
+An internal tool rarely needs one. Start from the installed component theme in its shipped light and dark modes, spend the effort on structure and data, and change a token only for a reason you can state.
 
-Inspect the brief and project before asking questions. Use available routes, screenshots, source data, components, brand files, assets, typography, translations, and running product behavior.
+## Collect what decides the look
 
-Record the evidence that changes design choices:
+- The audience, how familiar they are, and where they use the product.
+- The task, and whether people scan, compare, read, browse or commit.
+- The real material: interface, data, photos, people, objects, writing.
+- Brand files, fonts, colors, supported languages, accessibility needs and the stack.
 
-- Product category, audience, familiarity, and use context.
-- The user's task and the decision or action the page must support.
-- Content, data, imagery, claims, and product UI that are supplied.
-- Brand and accessibility requirements, existing visual patterns, and framework constraints.
-- Missing facts or assets that must remain absent or use a clearly identified placeholder.
+A reference or brand rule from the user wins over every suggestion here. From a reference, take the property that helps (hierarchy, density, type contrast, navigation), not its assets, copy or section order.
 
-Ask only when a missing choice materially changes audience, behavior, identity, or scope. When the user wants implementation and the evidence supports a safe direction, state the assumption briefly and proceed.
+## Compare before styling
 
-## Produce a direction note
+Sketch two or three compositions that differ in structure, main material or reading path. Another accent color is not another direction. Judge them by the same questions:
 
-For a major new direction, decide these before coding:
+- Is the main task obvious at the right moment?
+- Does the strongest real material get enough room?
+- Does it work with the installed components, at narrow widths and in every language?
+- What would people recognize as this product?
+
+Let the material lead:
+
+| Product | What carries the look | Avoid |
+| --- | --- | --- |
+| Monitoring, logistics, finance | Real status and data, aligned columns, a quiet palette | Neon, gauges, invented telemetry |
+| Developer tools | Commands, code, results in sequence; the shipped interface theme | Fake terminals, monospace everywhere, dark by default |
+| Administration, billing, settings | Clear labels, groups, explicit save state | Illustrations, card around every field |
+| Reports, documentation, research | Typography, reading width, captions, diagrams | Boxes around paragraphs, faint body text |
+| Physical goods, portfolio, craft | Large accurate images of the real work | Filters that change color, identical thumbnails |
+| Health, education, local services | Real people and places, practical details | Stock portraits, hidden price or terms |
+| Campaign, event, launch | One strong statement in type or image | The same intensity on working screens |
+
+## Write the direction down
+
+Record it in a few lines before coding, so every screen can follow it:
 
 ```markdown
-Audience and context:
-Primary task:
-Visual character and why it fits:
-Focal element:
-Page composition:
-Typography roles:
-Color and surface roles:
-Image or product-material strategy:
-Interaction and motion character:
-Constraints to preserve:
+Audience and main task:
+Character, and the product fact it comes from:
+Main material and focal point:
+Structure and density:
+Type roles:
+Color and surface roles, light and dark:
+Motion:
+Must not change:
 ```
 
-Tie each choice to product evidence. “Modern, clean, bold” by itself is not a design direction. Describe what makes the screen recognizable, what information receives visual weight, and what stays quiet.
+Turn the roles into tokens as described in [Visual system](visual-system.md#tokens), then apply them to two different screens before building the rest. A direction that works only on the first screen is not finished.
 
-Review the choices against the request and product. Ask whether the same combination of palette, type, layout, imagery, and decoration would fit an unrelated product. If so, make at least one choice more specific to this product. Keep this as an internal quality check unless the user asks for design options or rationale.
+## Check the result
 
-## Use the right amount of exploration
+Hide the logo and the name. If the screen would fit an unrelated product after changing the accent color, bring one real thing forward: its data, its objects, its vocabulary or its main interaction. Do not invent metrics or add effects to pass this check.
 
-- Follow a supplied brand, reference, and explicit aesthetic instruction. A user-provided reference wins over a preferred style recipe.
-- For an existing product, explore improvements within its current visual grammar first. Do not reinterpret a recognizable system as a side effect of changing one page.
-- Use AI-generated imagery only when it serves the requested art direction and the image tool is appropriate. Keep real screenshots, logos, data, and customer evidence authentic.
-- Use temporary sample content only to test layout. Replace it before delivery or label it clearly as placeholder content.
-
-## Compare directions before styling
-
-For a greenfield page or an open-ended redesign, sketch a few materially different compositions before selecting colors or polishing components. A useful comparison changes the page's structure, visual material, or reading path; changing only the accent color is not a distinct direction.
-
-Evaluate each option against the same evidence:
-
-- Does it make the primary task obvious at the right moment?
-- Does it give the product's strongest truthful material enough prominence?
-- Does its hierarchy match how often users perform the task and how costly a mistake is?
-- Does its visual character fit the audience, product, and brand constraints?
-- Can it be built with the project's components and remain legible at supported widths?
-- What recognizable detail would make this direction specific to this product?
-
-Choose one direction and carry its idea through the whole page: type, color, composition, imagery, interaction, and section rhythm. A distinctive hero does not make the rest of a generic template distinctive. On a stable product, explore within the established visual grammar before proposing a wholesale change.
-
-## Use references with intent
-
-- Inspect the reference in context and identify the property that helps: information hierarchy, navigation model, type contrast, use of material, density, or motion.
-- Translate that property into the target product's content and components. Do not transplant brand assets, copy, exact section sequence, or a complete visual treatment unless the user has permission and explicitly asks for it.
-- Treat inspiration as a hypothesis. Check whether the pattern still supports the target user's task, data, accessibility needs, and responsive layout.
-- When the brief includes a brand site or design file, inspect supplied assets and source files rather than relying on remembered brand colors, logo shapes, or typography.
-
-## Design one visual grammar
-
-Translate the chosen direction into roles rather than isolated values:
-
-1. **Grid and alignment:** define the content width, edge alignment, columns, and relationships between blocks.
-2. **Type roles:** page title, section title, body, metadata, control label, numeric value, and code or measurement when needed.
-3. **Color roles:** background, raised surface, foreground, muted text, border, primary action, focus, selection, success, warning, and error.
-4. **Shape and depth:** radius family, divider weight, elevation levels, and how each communicates grouping or layering.
-5. **Visual material:** screenshots, product UI, diagrams, photography, illustration, icons, and where each belongs.
-6. **Motion:** what changes, why motion helps, and what remains still.
-
-Reuse existing tokens where they represent these roles. For a new product, define a small semantic palette and type scale before scattering values across components. Keep dark theme values as considered counterparts, not automatic color inversions.
-
-## Protect content truth
-
-- Place a real product image or application screen where it proves the product's value. Use enough size and contrast for it to be understood.
-- Never pass stock or generated material off as a real location, customer, product, or employee.
-- Do not create a chart from sample numbers and leave it in a finished interface. Use a real fixture, a neutral skeleton, or a labelled example.
-- Give every headline, label, chart, icon, and image a user-facing purpose. Remove visual elements that only repeat nearby copy.
-- Make the page's primary action clear and keep its name consistent through confirmation and error feedback.
+Then look at the longest text, every supported language and theme, reduced motion, and the narrowest width.

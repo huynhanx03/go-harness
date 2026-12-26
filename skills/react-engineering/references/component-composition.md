@@ -1,23 +1,61 @@
 # Component Composition
 
-Use this guide when component props, reuse, context, or shared state are making a feature difficult to extend.
+Use this guide when choosing, reusing, extracting or designing a component.
+
+## Reuse before building
+
+Work down this list and stop at the first match:
+
+1. **The repository.** Search for the behavior, not only the name: shared components, neighboring features, hooks and query helpers.
+2. **The installed library.** Check its source folder and exports for the component, variant or prop.
+3. **The library's registry or docs**, when the library is already in use. Read the current docs for that component before adding it.
+4. **Native HTML** plus existing tokens, when a small element covers the need.
+5. **A custom component**, only when the steps above leave a real gap. Say which gap.
+
+Do not add a second component library to get one component.
+
+For shadcn/ui (a `components.json` file exists), use the project's package runner:
+
+```bash
+npx shadcn@latest info --json          # base, aliases, Tailwind version, installed components
+npx shadcn@latest search @shadcn -q "date"
+npx shadcn@latest docs combobox        # links to the docs for this project's setup
+npx shadcn@latest add combobox --dry-run
+```
+
+`add` writes source files and may add packages. Preview with `--dry-run`, and use `--diff` when the component already exists so local edits survive. Never pass `--overwrite` on your own. Then read the added files. If a shadcn skill is installed, let it lead on commands and markup rules.
+
+## Work with shadcn/ui as project code
+
+- **Shared look:** edit the component's variants in the project's `ui` folder. **One place only:** pass `className` for layout such as width or margin, not for new colors or type.
+- **Check `base` in the project info.** Component APIs differ by primitive library. Radix composes with `asChild` and its accordion takes `type`; Base UI composes with `render` and its accordion takes `multiple`.
+- **Selection:** a native select for a short plain list, `Select` for styled or rich items, `Combobox` when users need to search.
+- **Overlays:** `AlertDialog` to confirm a destructive action, `Dialog` for a contained task. Give each one a title.
+- **Tables:** check the installed TanStack Table major. Version 8 uses `useReactTable`; version 9 uses `useTable` with an explicit feature list, which keeps unused features out of the bundle.
+- Do not wrap every primitive in a second in-house layer unless several features need the same extra contract.
+
+## Keep Tailwind markup from repeating
+
+- When the same markup and classes appear at a second real use, extract a component. Within one list, map over data instead of copying the markup.
+- Prefer a component over an `@apply` class: it also carries structure, states and accessibility.
+- Write complete class names. Tailwind cannot see names assembled from strings, so map each variant to a full class.
+- Space siblings with `flex` or `grid` plus `gap-*` rather than `space-y-*`.
+- Use semantic tokens such as `bg-background` and `text-muted-foreground`, not a raw color plus a manual `dark:` pair.
+- Replace a removed outline with a `focus-visible` ring. In Tailwind 4 use `outline-hidden`: `outline-none` now also removes the outline that forced-colors mode relies on.
+- List transitioned properties (`transition-colors`, `transition-opacity`) instead of `transition-all`.
 
 ## Choose a useful boundary
 
-Split components around a coherent visual or behavioral responsibility, a state owner, or a meaningful data-loading boundary. A page may own route data and arrange sections; a section presents one domain of that data; a control owns its local interaction. Keep one-off presentation local until it has a second real use or a separate behavior worth naming.
+Split where responsibility changes: a visual or behavioral unit, a state owner, or a data-loading region. A page owns route data and arranges sections, a section presents one part of that data, a control owns its local interaction. File length alone is not a reason to split.
 
-Before extracting a component, answer:
+Before extracting, answer: what does it own, what must the caller control, is the variation real, and will the call site read better?
 
-1. What does it own: data, state, behavior, markup, or styling?
-2. Which values does the caller need to control?
-3. Is the variation real, or is it an implementation detail?
-4. Will extraction make the call site easier to read without hiding an important decision?
-
-Do not build a generic component library to solve one screen. Do not keep a page monolithic when unrelated sections need different data, loading, permission, or interaction states.
+- Keep feature decisions (permissions, thresholds, fetching) out of shared primitives.
+- With one real use, keep the component local. With two, check that both fit without caller-specific CSS patches.
 
 ## Design the smallest clear API
 
-Use required, well-named props for required data and behavior. Extend native element props when the component really has the same semantics as that element. Prefer a discriminated union for mutually exclusive modes so impossible combinations cannot be expressed:
+Use required, well-named props for required data. Extend native element props only when the component has the same meaning as that element, and do not forward props the component consumes. When modes exclude each other, use a discriminated union so impossible combinations cannot be written:
 
 ```tsx
 type QueueActionProps =
@@ -33,9 +71,9 @@ function QueueAction(props: QueueActionProps) {
 }
 ```
 
-Boolean props are useful for independent options such as `disabled` or `compact`. They become a design problem when several flags encode mutually exclusive product modes, create impossible states, or force nested branches across a large component. Replace that cluster with explicit variants or composition; do not remove harmless booleans merely to follow a rule.
+Independent booleans such as `disabled` or `compact` are fine. Several flags that encode one mode are not; replace them with variants or separate components.
 
-Prefer `children` or named slots when callers arrange static content. Use a render prop when the component must give the caller changing data such as an item, index, or selection state:
+Use `children` or named slots when callers arrange static content. Use a render prop when the component must hand data back:
 
 ```tsx
 <QueueList
@@ -44,37 +82,23 @@ Prefer `children` or named slots when callers arrange static content. Use a rend
 />
 ```
 
-For an API with a small number of clear fixed variants, export explicit components such as `CreateQueueDialog` and `DeleteQueueDialog`. A shared implementation can still live underneath them.
+For a reusable control, settle these before writing it: who owns the value (caller or component), what is blocked while pending, how selection and errors are exposed beyond color, and which keys work. Leave out states no caller can reach.
+
+Name callbacks after what they deliver: `onOpenChange`, `onQueueSelect`, `onSubmit`. Pass the domain value unless the caller needs the browser event.
 
 ## Compose complex controls selectively
 
-Compound components fit when a control has multiple related parts, shared state, and consumers need to choose their arrangement, such as a tab system or a command menu. They are unnecessary when one component with a few clear props already expresses the feature.
+Compound components fit when parts share state and callers choose the arrangement, such as tabs or a command menu. One component with a few props is simpler for everything else. When you do use them:
 
-When using a compound API:
+- Put the provider at the smallest boundary that contains every reader, and fail clearly when it is missing.
+- Keep the context contract narrow and typed. Split fast-changing values from stable actions only when profiling shows broad re-renders.
+- Leave keyboard behavior, focus, IDs and ARIA inside the primitive that owns the interaction.
 
-- Put shared state in a provider at the smallest common boundary that includes every reader and action.
-- Give context a typed, narrow contract. Split high-frequency values from stable actions only when updates or profiling show broad rerenders.
-- Make invalid provider usage fail clearly rather than silently presenting an empty value.
-- Keep keyboard behavior, focus management, IDs, and ARIA relationships inside the primitive that owns that interaction.
-- Let children compose layout; do not make visual nesting the only way related actions can access shared state.
+Do not lift state to global context because one sibling needs a value; try a common owner first.
 
-Do not add a generic `{ state, actions, meta }` context to every component. Use it only when multiple implementations genuinely need to provide the same UI contract. Do not lift state into global context merely because a sibling currently needs one value; first consider a common owner or a focused callback.
+## Keep forms coherent
 
-## Treat shadcn/ui as project code
-
-Inspect the installed component source, `components.json`, aliases, Tailwind version, and local variants before copying or replacing a primitive. Keep the existing Radix or other accessible behavior. Extend a component through the project's variant helper and class-merging conventions; keep product-specific composition near the feature. Avoid a second design-system abstraction around shadcn components unless the product has a real cross-feature contract to enforce.
-
-Choose native semantics first: a button performs an action, a link navigates, a form submits, a heading names a section, and a dialog manages focus. A styled `div` does not inherit the keyboard and accessibility behavior of those elements. Do not forward every prop to a DOM node if the component consumes it; filter implementation-only props.
-
-## Keep forms and async actions coherent
-
-For a controlled field, update the value directly from its event. Keep the field draft separate from the last saved server value when users need to edit or cancel. Put validation in the form or schema layer already used by the project. Associate each field with its label and error, preserve values after recoverable failures, and disable or announce pending actions according to existing product conventions.
-
-Avoid disconnected callback props whose names do not reveal whether they receive a value, event, or entity ID. Use names such as `onOpenChange`, `onQueueSelect`, and `onSubmit`. Keep the event type explicit when the caller needs the browser event; otherwise pass the domain value.
-
-### React references
-
-- [Thinking in React](https://react.dev/learn/thinking-in-react)
-- [Passing Props to a Component](https://react.dev/learn/passing-props-to-a-component)
-- [Sharing State Between Components](https://react.dev/learn/sharing-state-between-components)
-- [Scaling Up with Reducer and Context](https://react.dev/learn/scaling-up-with-reducer-and-context)
+- Use the project's form and schema library. Read the text from the event: `onChange={(event) => setName(event.target.value)}`.
+- A controlled input pays off when something reads the value while the user types. Otherwise an uncontrolled field read on submit is fine.
+- Keep the draft separate from the last saved server value when users can edit and cancel.
+- Tie each field to its label and error, keep values after a recoverable failure, and block duplicate submits while pending.

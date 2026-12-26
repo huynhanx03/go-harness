@@ -1,57 +1,45 @@
 # Shared engineering
 
-### Establish the contract
+Design, failure and refactoring rules for any language. For function-level style, use [Coding practices](coding-practices.md). For calls between services, use [Architecture](architecture.md).
 
-1. Identify whether the request is implementation, design, review or explanation. Read applicable repository instructions, the owning code, real callers, tests, manifests and build settings. Preserve unrelated work. Reviews and plans leave files unchanged.
-2. Trace a successful operation and consequential failure paths. Identify inputs, outputs, side effects, compatibility, trust boundaries, mutable state and resource ownership. Distinguish absent, empty, pending and failed values when the contract distinguishes them.
-3. State assumptions that could change correctness. Inspect available evidence before asking about a consequential unknown. Keep the requested scope and verify the result at the boundary that owns the behavior.
+## Design for the next reader
 
-### Design for comprehension
+- Keep related decisions together. Extract a function when its name explains a policy, hides a hard detail or gives a resource its own lifetime. Inline a private helper that only forwards. Trace ordering and cleanup from entry to completion before splitting.
+- Share knowledge that must change together. Two identical expressions can belong to two policies; wait for evidence of shared evolution before merging them.
+- Add an interface, factory, option or injected dependency only for real substitution, an invariant, a lifecycle or public compatibility. Until then use a concrete type and direct construction. Add a third-party dependency only for a capability worth its upkeep.
+- Group code by responsibility and reason to change. Split files before packages. Translate between shapes only where meaning, trust or release cycle differs.
+- Use composition to express ownership. Check inheritance or embedding for behavior it makes public by accident. A substitute must keep the guarantees callers rely on: errors, ownership and ordering, not only the type.
+- Use the language's own mechanisms for types, errors and lifetimes: context managers in Python, RAII in C++, Result and ownership in Rust, discriminated unions in TypeScript. Check each side of a mixed-language contract on its own.
 
-- Keep related decisions together. Extract a function when its name explains a policy, hides a difficult detail or gives a resource its own lifetime. Inline a private forwarding helper when it adds no meaning. Preserve public wrappers that provide defaults or compatibility.
-- Choose names from the domain and scope. Document units, invariants, ownership, public promises and surprising constraints. Remove comments that repeat syntax or describe obsolete behavior. Document operational recovery where it matters.
-- Share knowledge that must change together. Similar expressions can belong to independent policies. Wait for evidence of shared evolution before introducing a common abstraction. Extracting a function and inlining one are both useful when they improve the next reader's understanding.
-- Introduce interfaces, factories, options and dependency injection for actual substitution, invariants, lifecycle or public compatibility. Prefer direct construction and ordinary values when sufficient. Avoid one interface per type, pass-through services, speculative configuration, generic utility collections and layers without decisions.
-- Group code by responsibility and reasons to change. Split files before splitting packages solely for size. Keep business policy independent of external formats when their meanings or change cycles differ. Translate at trust and integration boundaries when needed. A DTO earns its place through a distinct contract or field visibility.
-- Use composition to express ownership. Check inheritance or embedding for unintended public behavior. Prefer a concrete implementation until a real consumer needs a behavioral contract. Avoid forwarding every operation through an otherwise empty layer.
-- Apply SOLID, DRY, domain models and architectural patterns to the problem they solve. A bounded context can have its own meaning for a shared term. Map genuinely different meanings explicitly. Choose a simple module when separate deployment, ownership or change does not justify more boundaries.
-- Use the target language's type, error and lifetime mechanisms. Follow project conventions and supported versions. For example, Python context managers, C++ RAII, Rust Result and ownership, and TypeScript discriminated unions express different contracts. Preserve valid empty outcomes and expected errors. Check each side of a mixed-language wire contract independently.
+## Failures and resources
 
-### Failures and production behavior
+- Validate untrusted input and configuration at entry. Recheck only when a public zero value is supported or when state can change in between, and then inside the operation that commits the change. A defensive branch must not turn an invalid state into apparent success.
+- Keep the cause of a failure and add the context the reader needs. Keep secrets and private details out of messages that leave the service. [Logging](logging.md) says who logs it.
+- Name who acquires, borrows, transfers and releases each resource. Release on every exit, unwind a partial startup in reverse order, and report a finalization or commit error that changes the outcome.
+- Define cancellation, deadline, partial completion and recovery for external work. After a partial success, state which effects already happened. Cleanup still needs an owner when the caller stops waiting.
+- Start sequentially. Add concurrency for a real latency, throughput or streaming need, then bound active work and queues and define overload, cancellation and completion. Shutdown stops intake, drains, then releases dependencies.
+- Measure before optimizing, on representative input, and keep semantics when changing allocation, caching or pooling. A resource bound that the contract needs does not wait for measurement.
 
-- Validate untrusted input and configuration at entry. Keep internal invariants explicit. Recheck when state can change concurrently or a public zero value is supported. Avoid redundant defensive branches that turn invalid state into apparent success.
-- Preserve actionable failure information without exposing secrets or private implementation details. Report a terminal failure at its responsible boundary. Record distinct attempts when useful and correlate them. Avoid repeated logging of the same returned error.
-- Name who acquires, borrows, transfers and releases each resource. Release acquired resources on all exits, unwind partial startup in reverse order, and handle finalization failures that affect success. A borrowed resource stays with its owner.
-- Define cancellation, deadlines, partial completion and recovery for external work. Retry only operations safe to replay or protected by a documented idempotency contract. Bound attempts and elapsed time. Treat an unknown write outcome explicitly.
-- Start sequentially. Add concurrency for a real latency, throughput or streaming requirement. Bound active work and queues. Define overload behavior, synchronization, cancellation and completion. Ensure shutdown can stop accepting work, drain in-flight operations and release dependencies.
-- Keep trust boundaries explicit. Restrict forwarded credentials and fields, bound untrusted input and response sizes, and avoid logging secrets. Review authorization and failure paths when changing external access.
-- Measure performance on representative inputs. Establish correctness and a baseline before optimizing. Use profiles for resource consumption and traces for waiting. Preserve semantics when changing allocation, caching or pooling. Bound resources required by the contract even before tuning.
+## Signs of overengineering
 
-### Verify and review
+A pattern becomes a finding only when it has a concrete cost. Question it when you are about to add it, or when the review covers it; do not tear down an existing boundary in passing.
 
-- Test observable behavior at the owning boundary. Include a meaningful failure or edge case. Use fakes for policy and real adapters for claims about database atomicity, external protocols or runtime behavior. Check interactions when order or count is itself contractual.
-- Follow repository checks and report commands and results. Distinguish verified facts from assumptions and unavailable checks. In review, give the location, consequence and a realistic reproduction or check. Label conditional risks and optional style preferences. Avoid manufacturing findings.
-- Stop after the requested behavior and relevant risks are covered. Keep changes focused and preserve unrelated conventions.
+| Signal | Simpler choice | Keep it when |
+|---|---|---|
+| An interface with one implementation and no consumer that substitutes it | Return the concrete type | A published plugin contract, or a consumer needs a small fake |
+| A new layer or service that only forwards calls | Call the owner directly | It holds a transaction, authorization or coordination, or the repository uses that layer everywhere |
+| Twin DTOs with a mapper, drifting apart | Reuse one safe shape | A public allowlist, field presence or a separate release cycle |
+| A constructor, factory, builder or option set that only copies fields | A literal or plain arguments | It validates invariants, acquires a resource, or a public API must evolve |
+| Getters and setters on plain data | Plain fields | Access is synchronized, or the method enforces a domain transition |
+| Many single-use helpers that hide the order of a transaction | One function that shows the sequence | A helper names a policy or owns a lifetime |
+| A shared helper with mode flags | Separate functions | One rule truly owns every caller |
+| Generics or reflection for one typed conversion | The concrete code | The same algorithm repeats across types |
+| Retries, goroutines, caches or pools without a stated need | The direct call | A contract or a measurement asks for it |
+| Configuration nobody asked for | A local default | An operator must change it, and each setting is validated |
 
-## Review common overengineering
+## Refactoring and generated code
 
-- When generated code adds an interface, ask which consumer needs substitution. If a single concrete value suffices, pass it directly. Preserve an existing public interface when compatibility requires it.
-- When a constructor, factory, builder or option only copies fields, use a value or config. Keep construction that validates invariants, acquires resources or selects a real implementation. Check cleanup if construction fails halfway.
-- When a function is split into many single-use helpers, trace ordering and cleanup. Inline helpers that obscure the operation. Extract a named policy or separate lifetime when that reduces the reader's working set.
-- When a service, repository, DTO or mapper only forwards data, identify the independent policy or external contract it protects. Collapse private pass-through layers when safe. Keep boundaries that prevent sensitive fields leaking or isolate a changing schema.
-- When similar code is merged, check whether the same rule owns both copies. Keep independent policies separate if a shared helper needs flags for unrelated cases. Avoid generic utility packages and reflection for a single typed conversion.
-- When every branch has a defensive check, identify the trust boundary and valid zero state. Remove redundant private checks only when invariants hold. Preserve checks for races, externally supplied input and documented nil receivers.
-- When code adds retries, goroutines, caches or pools, demand a concrete contract or measured need. Trace cancellation, ownership and failure recovery. Check bounded memory and whether reused objects can escape to callers.
-- When tests mock every collaborator, test the observable outcome with real lightweight components or a small fake. Retain interaction assertions for contractual order or counts. Use a real adapter to establish database behavior.
-- When error handling wraps or logs at every return, retain useful operation context and one responsible terminal report. Preserve errors callers match. Avoid comments and documents that duplicate obvious implementation details.
-
-## Apply design principles to the actual change
-
-- Small functions help when a name removes a difficult detail from the reader's view. A chain of trivial helpers can hide ordering and resource lifetime. Trace the operation from entry to completion before deciding.
-- DRY protects shared knowledge. Two identical formulas may represent different policies. Merge when changes must remain synchronized and tests can express the common contract.
-- Substitution requires callers to retain their guarantees. A replacement that changes error behavior, ownership or ordering needs a contract change even when its type matches.
-- Architecture boundaries can protect business rules from transport and storage changes. Introduce adapters when the formats, trust levels or release cycles differ. A simple application can keep a use case and its persistence coordination together.
-- A test seam should enable a meaningful observation. Prefer real inexpensive collaborators and small fakes. Avoid tests that mirror private call sequences. Verify external behavior with the real integration when needed.
-- During refactoring, preserve observable side-effect order, public defaults and failure behavior. Establish baseline tests, change one coherent part and verify again. Remove only dead code created by the change unless cleanup was requested.
-- Inspect generated code for invented requirements, unrelated formatting, speculative configuration and hidden failure paths. Derive expected outcomes independently from the requirement. A passing generated test can encode the same misunderstanding as the implementation.
-- When a request is ambiguous, inspect local evidence first. Ask about choices that materially affect safety, compatibility or scope. Keep a short goal with observable checks for multi-step work.
+- Capture behavior first. Preserve side-effect order, public defaults and failure behavior. Change one coherent part, then verify. For Go, follow [Go refactoring](go-refactoring.md).
+- Keep a refactor apart from a behavior change, so that each can be reviewed and reverted alone. A small local cleanup can travel with the change.
+- Remove only the dead code this change created, unless cleanup was requested.
+- In generated code, look for invented requirements, unrelated formatting, speculative options and hidden failure paths. A generated test can repeat the same misunderstanding as the code, so take expected results from the requirement.

@@ -1,43 +1,51 @@
 ---
 name: software-engineering
-description: Use when designing, implementing, simplifying, refactoring, or reviewing application or library code in any language, including idiomatic Go and Go production behavior.
+description: Writes, changes, refactors and simplifies application or library code in any language, with detailed Go guidance. Use when the user asks to implement, change, design, clean up, simplify, rename or move code, asks how code should be named, structured or commented, or pastes code to improve, even when the edit looks obvious. Also covers logging, database queries, API and service boundaries, and tools that AI agents call. When the cause of a failure is unknown, start with root-cause-debugging; to review a diff or prove that a change works, use verify-work; for test design, use testing.
 ---
 
 # Software Engineering
 
-Deliver code that preserves the intended contract, fits the owning module and supported runtime, and can be verified at the relevant boundary. All guidance is included in this package.
+**Repository instructions and established conventions win over every default in this skill.** When they differ, follow the repository and say so. Never remove something a repository rule requires, such as a log line, a layer or a comment, because a default here advises against it.
 
-## Shared workflow
+## Workflow
 
-1. Identify the requested mode and scope. Inspect repository instructions, owning code, callers, tests, manifests and supported runtimes. A review or plan leaves files unchanged.
-2. Trace inputs, outputs, side effects and consequential failures. Identify compatibility, trust boundaries and ownership. State assumptions that could change correctness.
-3. Start with a cohesive implementation. Introduce boundaries for actual policies, lifetimes or independent change. Preserve public contracts and avoid speculative abstractions.
-4. Use the language's own type, error and resource conventions. Bound external work and protect sensitive data. Apply only guidance relevant to the change.
-5. Before handing back code, use [Implementation quality](references/delivery-quality.md) to review the actual diff, run relevant checks and fix in-scope findings. Report evidence and remaining gaps.
+1. Fix the mode and the scope: implement, design, review or explain. A review or a plan changes no files. Read the repository instructions, the owning code, its real callers, tests, manifests and supported versions.
+2. Trace inputs, outputs, side effects and the failures that matter. Note compatibility, trust boundaries and who owns each resource.
+3. Settle unknowns from local evidence. Ask only about a choice that changes safety, compatibility or scope. If nobody can answer, take the safest reversible reading, state it as an assumption and continue. Stop only before a step that is destructive or outside the request.
+4. Make the smallest cohesive change that solves the problem. Add a boundary only for a real policy, lifetime or independent change, and preserve public contracts.
+5. Before handing back code, check the real diff with [Implementation quality](references/delivery-quality.md). Report the evidence and the gaps.
 
-## Included guidance
+## References
 
-- For writing functions, control flow, data and error handling, use [Coding practices](references/coding-practices.md).
+Open only what the change touches. For mixed projects, check the shared contract on each side.
 
-- For changes across services, storage, APIs or deployment boundaries, read [Architecture](references/architecture.md).
-- For design, simplification and review in any language, read [Shared engineering](references/shared-engineering.md). It covers cohesion, abstractions, architecture, failure handling and common generated-code mistakes.
-- For a review of abstractions, layers, error handling or AI-generated complexity, use [Review patterns](references/review-patterns.md) to test costs and exceptions.
-- For services, workers and external operations, apply [Logging and traceability](references/logging.md) to cover lifecycle, outcomes, failures and sensitive data.
-- For writing or reviewing comments, doc comments, TODOs and workarounds, use [Clean code comments](references/comments.md).
-- For declaration order, struct and DTO placement, constants or file layout, use [File organization](references/file-organization.md).
-- For naming files, packages, functions or methods, read [Naming](references/naming.md).
-- For affected Go code, read [Go design](references/go-design.md) for version gates, packages, types, APIs, errors and context.
-- For implementing Go functions, slices, maps, pointers and resource handling, use [Go coding](references/go-coding.md).
-- For Go resource ownership, workers, shared state or shutdown, read [Go concurrency and lifetime](references/go-concurrency.md).
-- For database queries and repository methods, use [Database queries](references/database-queries.md) for index design, parameter order and caller contracts.
-- For Go HTTP, SQL, startup or external effects, read [Go services](references/go-services.md).
-- For Go dependency wiring, module changes or caches, read [Go dependencies](references/go-dependencies.md).
-- For Go collection ownership, aliasing or serialization, read [Go data ownership](references/go-data-ownership.md).
-- For Go RPC, GraphQL or CLI integrations, read [Go integration boundaries](references/go-integrations.md).
-- For Go changes involving untrusted input, credentials or protected resources, read [Go security](references/go-security.md).
-- For Go symbol navigation, renames or changes with many callers, use [Go semantic navigation](references/go-navigation.md).
-- For Go metrics, tracing, alerts or profiling in production, use [Go observability](references/go-observability.md).
-- For Go tests, performance or analysis, read [Go verification](references/go-verification.md).
-- For concrete Go transformations, read [Go examples](references/go-examples.md).
+| The change involves | Read |
+|---|---|
+| Functions, control flow, data shapes | [Coding practices](references/coding-practices.md) |
+| Design, abstractions, failures, refactoring, or judging needless complexity | [Shared engineering](references/shared-engineering.md) |
+| Services, public APIs, events, retries, idempotency, caches or rollout order | [Architecture](references/architecture.md) |
+| Names of files, packages, functions, variables or fields | [Naming](references/naming.md) |
+| Comments, doc comments, TODOs, workarounds | [Comments](references/comments.md) |
+| Where a type, constant or function belongs | [File organization](references/file-organization.md) |
+| Logs, correlation, sensitive data in logs | [Logging](references/logging.md) |
+| Queries, indexes, pagination, schema changes, repository methods | [Database queries](references/database-queries.md) |
+| A tool or connector that an AI agent calls | [Agent tools](references/agent-tools.md) |
 
-Apply the shared decisions first. Go guidance applies only to affected Go code. For mixed projects check the shared contract on each side. Use the included guidance directly. Stop when the requested outcome and its relevant risks are covered.
+For Go code, add:
+
+| The change involves | Read |
+|---|---|
+| Version gates, packages, types, API shape | [Go design](references/go-design.md) |
+| Functions, errors, pointers, I/O | [Go coding](references/go-coding.md) |
+| Goroutines, channels, locks, timers | [Go concurrency and lifetime](references/go-concurrency.md) |
+| HTTP, SQL, startup, shutdown, container limits, external effects | [Go services](references/go-services.md) |
+| gRPC, GraphQL or a command line program | [Go integration boundaries](references/go-integrations.md) |
+| Slices, maps, aliasing, serialization | [Go data ownership](references/go-data-ownership.md) |
+| Dependency wiring, module changes, caches | [Go dependencies](references/go-dependencies.md) |
+| Untrusted input, credentials, protected resources | [Go security](references/go-security.md) |
+| Metrics, traces, alerts, profiles | [Go observability](references/go-observability.md) |
+| Moving, renaming or restructuring existing code | [Go refactoring](references/go-refactoring.md) and [Go semantic navigation](references/go-navigation.md) |
+| Which checks to run, benchmarks; for test design use testing | [Go verification](references/go-verification.md) |
+| Worked examples: interface, producer, SIGTERM shutdown | [Go examples](references/go-examples.md) |
+
+Stop when the requested outcome and its real risks are covered.

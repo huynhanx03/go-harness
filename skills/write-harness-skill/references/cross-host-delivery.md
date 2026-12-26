@@ -1,59 +1,39 @@
 # Cross-host delivery
 
-Use this guide when adding a skill, changing manifests, validating installation, or updating the distribution path for Codex and Claude Code.
+Use this when adding, renaming or removing a skill, changing a manifest, or checking installation in Codex and Claude Code. Host behavior changes often, so confirm a versioned statement below against the installed CLI or its documentation.
 
-## Keep one canonical skill
+## One source for both hosts
 
-- Store installable skills in `skills/<name>/SKILL.md` with lowercase hyphenated names.
-- Put portable instructions and linked references beside the skill entrypoint.
-- Keep host-specific plugin metadata separate from canonical content.
-- Add a future skill once, then update the shared README and only the host manifests that describe the shared inventory.
-- Keep versions synchronized across manifests when the package uses versions.
+- Skills live in `skills/<name>/`. Both hosts load that folder. Keep host-specific metadata outside `SKILL.md`.
+- When the inventory changes, update README, the manifests that describe it, and every skill that mentions the name.
+- Prefer built-in shell and project scripts. Name an optional tool together with what to do without it. Add no dependency for convenience.
 
-The entrypoint should have valid YAML metadata with a matching `name` and a precise, concise `description`. Use portable relative links. Do not refer to a reference checkout, a sibling checkout, a private local path, or an unlisted installed skill.
+## How each host finds a skill
 
-## Codex-specific metadata
+- **Codex CLI 0.176.0 and later:** the model first sees names and locations only. A user can restore descriptions with `omit_skill_descriptions = false` under `[features]` in `~/.codex/config.toml`. The name must therefore describe the task.
+- **Claude Code:** the model sees names and descriptions within a shared size limit. When it overflows, the descriptions of rarely used skills are dropped first, so keep every description short.
+- `agents/openai.yaml` is optional. Add it only for Codex display data, tool dependencies or invocation policy. Check whether a generator would overwrite existing fields.
+- To allow only explicit use of a skill with side effects, set `disable-model-invocation: true` for Claude Code and `policy.allow_implicit_invocation: false` for Codex. The user must then type its name.
 
-- Keep `agents/openai.yaml` optional and separate from portable skill instructions. Add it only when Codex UI metadata or invocation behavior needs to differ.
-- Preserve automatic invocation and existing policy or dependency fields by default. Change invocation policy only when the user asks for it.
-- Before using a metadata generator, inspect whether it rewrites the whole file. Preserve unrelated fields and user-owned settings when changing one value.
-- Use the current Codex skill validator when it is available. Treat it as a structural check; it does not prove the trigger or workflow works. Never make the installed skill depend on a local validator or initializer path.
+## Versions
 
-## Keep the installed experience portable
+- **Claude Code:** leave `version` out of both the plugin manifest and the marketplace entry when the package is installed from Git. Each commit then counts as a new version. A fixed version hides every later commit until someone raises it. The validator warns about the missing field, and its strict mode fails on it.
+- **Codex:** the manifest requires `version`, `description` and `author.name`. Raise the version in each release, because the background refresh skips a package whose version has not changed.
 
-For every instruction, script, template, or link, ask whether a user in a different repository and a fresh Codex or Claude Code session will have it.
+## Unattended runs
 
-- Prefer built-in shell, project scripts, or host-neutral browser behavior when sufficient.
-- Name optional tools and provide a fallback when the skill can still meet its goal without them.
-- Do not add dependencies just for formatting or convenience when the user has not authorized installation.
-- Avoid host-specific approval semantics in canonical instructions. Describe the decision and use the host's native permission flow when required.
-- Keep scripts deterministic, scoped to the workspace, and safe to run twice. Document required arguments and output.
-- Verify that every linked file and required asset is included by the package route.
+- `claude -p` finds installed skills as an interactive session does.
+- `claude --bare -p` skips discovery, and the model gets no skill list. Load the package with `--plugin-dir <path>` and start the prompt with `/<plugin>:<skill>`. Only the first skill named that way is loaded.
+- With `--output-format stream-json --verbose`, check the `system/init` event. Fail the job when the plugin is missing from `plugins` or `plugin_errors` is present.
 
-## Validate each distribution route
+## Validate
 
-Run the checks available in the checkout and record their scope:
+1. Parse the frontmatter and manifests. Resolve every relative link.
+2. Run the hosts' validators, for example `claude plugin validate <path>`. They check structure, not whether a skill triggers or helps.
+3. If installation is authorized, install from the checkout into a disposable configuration for each host, never over the user's active one. Confirm that every skill appears once with its references, in a session started in another repository.
+4. For behavior, `claude plugin eval <path>` (Claude Code 2.1.269 and later) runs the cases in `evals/` with and without the plugin. Pair its check that a skill was used with a check on the answer. Codex needs its own run.
+5. Compare README commands with the installed CLI's help. Do not call a command verified if you did not run it.
 
-1. Parse YAML frontmatter and JSON manifests.
-2. Resolve every local relative link and confirm referenced files are packaged.
-3. Run the Codex and Claude native validators when available.
-4. Install from the local checkout into disposable user-level or project-level configuration for each host.
-5. Start a fresh session in a different repository and confirm the skill is discoverable, loads its references, and runs without the source checkout.
-6. If a public CLI is the documented default, exercise the documented install and update commands from a clean configuration when network access is available.
+Two install routes on one machine load every skill twice. Tell users to choose one.
 
-Treat a validator as structural evidence only. It cannot prove the skill triggers correctly or that its workflow improves the task. Record environment limitations separately from package failures.
-
-## Check installation and updates safely
-
-- Use a disposable Codex or Claude Code directory for local installation tests. Do not overwrite the user's active skills or plugin configuration to test a package.
-- Verify the number and names of installed skills after the command. Confirm each appears once and includes all referenced material.
-- Add a disposable skill, update the installation, and confirm the new skill appears without removing or duplicating existing ones.
-- Test project-level and global installation only when both are documented. Make the intended scope visible in the command.
-- Check the README command against the actual CLI version and syntax. Do not describe an offline or unexecuted command as verified.
-- Keep generated install artifacts outside the canonical source tree unless the repository explicitly tracks them.
-
-## Release boundaries
-
-Local validation, packaging, and release are different actions. Do not publish, push, merge, or overwrite a public revision unless the user authorized that action. Before a requested release, prepare a reviewable revision, verify manifests and install instructions, and state the exact revision and checks performed.
-
-If an install or validator is unavailable, report which command could not run and why. Do not claim cross-host installation success based on a manifest parse alone.
+Validation, packaging and release are separate actions. Do not publish, push or merge without a request. Report the revision tested and the checks that could not run.

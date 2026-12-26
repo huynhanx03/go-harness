@@ -1,6 +1,6 @@
 # Go observability in production
 
-Use this guidance when adding instrumentation or diagnosing a service. Follow the existing telemetry stack and its ownership and privacy rules. Read [Logging and traceability](logging.md) for event content and redaction.
+Use this guidance when adding instrumentation, alerts or profiling to a service. Follow the existing telemetry stack and its ownership and privacy rules. Read [Logging and traceability](logging.md) for event content and redaction.
 
 ## Choose the signal
 
@@ -12,11 +12,13 @@ Use this guidance when adding instrumentation or diagnosing a service. Follow th
 ## Trace boundaries
 
 - Propagate the active context into HTTP, database and messaging clients. Use existing instrumentation where available. Add spans for meaningful operations when automatic instrumentation leaves a diagnostic gap.
-- End spans on every path. Record errors and set failure status according to the operation's outcome and the tracing library's semantics. Avoid recording sensitive error text or payloads.
-- Inject and extract trace context using the configured propagator at process boundaries. Correlate logs with the active span. Verify behavior across an actual boundary and when sampling drops a trace.
+- End spans on every path. When the operation fails, set the span status to Error with a safe description. Pass the active context to the call that logs the error. In OpenTelemetry Go, RecordError adds a span event and does not set the status. OpenTelemetry is moving exception events from spans to logs, so keep existing RecordError calls but do not make a new one the only record. Leave the status unset for an error that was retried or handled. Avoid recording sensitive error text or payloads.
+- Inject and extract trace context using the configured propagator at process boundaries. OpenTelemetry Go propagates nothing until one is set with otel.SetTextMapPropagator. Correlate logs with the active span. Verify behavior across an actual boundary and when sampling drops a trace.
 - Estimate volume before adding spans or attributes. Follow the deployment's sampling and retention policy. Avoid duplicate spans from overlapping middleware and client instrumentation.
 
 ## Diagnose resource use
+
+To investigate a live alert or production symptom, use the incident-investigation skill. This section covers profiling as part of a code change.
 
 - Choose CPU profiles for active computation, allocation profiles for allocation churn, heap profiles for retained memory, and mutex or block profiles for contention and waiting. Use execution traces for scheduling and latency timelines.
 - Restrict profiling endpoints to authorized operators. Avoid exposing pprof on the public application router. Account for collection overhead and sensitive profile contents. Use targeted collection when investigating a symptom.

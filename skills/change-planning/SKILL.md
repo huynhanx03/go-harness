@@ -1,22 +1,28 @@
 ---
 name: change-planning
-description: Use when a change needs a behavior specification, a consequential technical design, or a repository-specific implementation plan.
+description: Writes a behavior spec, a technical design, or an ordered implementation plan grounded in the actual repository. Use when the user asks for a spec, requirements, acceptance criteria, design doc, plan or task breakdown, or before building a change that spans several files, services or sessions. Skip single-file fixes and small changes with one obvious approach.
 ---
 
-# Change planning
+Produce only the planning document the user asked for, based on the real code, so that the next person can act without guessing.
 
-Produce only the planning artifacts requested. Read repository instructions, prior decisions, the working tree, and any active change schema and artifact dependencies first.
+## Choose the document
 
-## Select the requested work
+| Need | Read | Skip when |
+| --- | --- | --- |
+| What must change for users or calling systems | [Behavior specification](references/behavior-specification.md) | The change preserves behavior. Record what must stay the same in the plan. |
+| A technical choice that affects several tasks, a contract, stored data, security or a migration | [Technical design](references/technical-design.md) | No such choice is open. Put a local decision in the plan. |
+| An ordered sequence of work with checks | [Implementation planning](references/implementation-planning.md) | One small step is enough. Just describe it. |
 
-- When a behavior contract is requested or required by the native workflow, read [Behavior specification](references/behavior-specification.md). Explore unresolved product intent before writing requirements.
-- When a technical design is needed for consequential decisions across tasks or system boundaries, read [Technical design](references/technical-design.md). Keep local implementation choices in the plan.
-- For an ordered, verifiable implementation sequence, read [Implementation planning](references/implementation-planning.md). Use actual repository paths, dependencies and commands.
-- For a complete native change, follow its configured artifact dependencies and instructions. Create only the required artifacts in dependency order. For an explicitly requested subset, stop there and identify unresolved prerequisites.
-- For behavior-preserving refactors, capture invariants in the plan without inventing a spec delta. Skip a separate design when no consequential decision remains.
+Do not write a document to complete a set. If the goal itself is still unclear, use `brainstorm` first.
 
-## Boundaries
+## Rules for every document
 
-Keep behavior, technical decisions and task ordering distinct. Reconcile affected artifacts when decisions change. Follow the project's native workflow when present and avoid initializing one without authorization. Planning does not authorize implementation, publishing, syncing or archiving.
+- Read the repository instructions, earlier decisions, related documents and uncommitted changes before writing. The user's instructions and the repository's rules win over the defaults here.
+- If the repository already has a spec or planning tool, folder or template, follow its instructions, names and format, and continue the active change instead of starting a second one. If it has none, use plain Markdown where the repository keeps documents. Do not set up a tool unless the user asks.
+- Keep behavior, technical decisions and task order in separate places. When one changes, update the others that depend on it, and keep the rest as it is.
+- Mark what is verified, assumed, decided by the user, and still open. Never invent a path, command, endpoint, payload or target number.
+- Do not overwrite a plan that still holds someone's unfinished tasks.
+- Ask only when the answer changes behavior, scope, compatibility or safety, and give your recommended answer.
+- When nobody can answer (headless, scheduled or delegated run), write the document on the safest reversible reading, list each assumption with what changes if it is wrong, and mark tasks that depend on an irreversible choice as blocked.
 
-Stop when the requested artifacts are coherent and ready for their intended handoff. Report unresolved decisions and any partial artifact set.
+Planning does not authorize implementation, publishing or merging. Stop when the requested document is coherent, and report open decisions and anything the next step still needs.

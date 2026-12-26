@@ -1,63 +1,70 @@
 ---
 name: write-harness-skill
-description: Use when creating, evaluating, or improving a reusable agent skill distributed through go-harness.
+description: Creates, improves, shortens, reviews and evaluates reusable agent skills (SKILL.md, references, scripts, plugin metadata) that load in both Codex and Claude Code. Use when the user wants to write or edit a skill, fix a skill that does not trigger or triggers wrongly, turn research into skill rules, or change how the go-harness package is installed. Skip project-only instructions, which belong in CLAUDE.md or AGENTS.md.
 ---
 
-Create a skill that improves decisions on a recurring task and works after installation in another repository.
+Create a skill that improves decisions on a recurring task and still works after installation in another repository.
 
-## 1. Define the skill boundary
+## 1. Define the boundary
 
-- Identify the intended user, recurring job, desired result, and the observable request that should trigger the skill.
-- Write one neighboring request that should not trigger it. If both requests need the same guidance, clarify the boundary before adding more instructions.
-- Create a separate skill only when its trigger and result are distinct. Extend an existing skill when the new guidance belongs to its current job; keep one-off project rules in that project.
-- Decide whether the skill is a technique, a decision pattern, or a reference. Use a repeatable procedure for techniques, conditional criteria for patterns, and retrieval structure for references.
+- Name the user, the recurring job, the result, and a request that should trigger the skill. Then write one neighboring request that should not. If both need the same guidance, there is one skill, not two.
+- Extend an existing skill when the job is the same. Split only when trigger and result differ.
+- Choose the right home. A fact about one repository belongs in its CLAUDE.md or AGENTS.md. A rule that must hold every time belongs in a hook, a permission rule or CI, because an agent can miss any written instruction.
+- Run the positive request without the skill first. If the agent already does well, do not write the skill.
 
-## 2. Research and synthesize
+## 2. Research
 
-- For a focused change, inspect the target skill, its linked references, relevant repository conventions, and the specific material that could change a decision.
-- Resolve the reference root, existing skill, and delivery paths from the current workspace and conversation before asking the user to repeat them. Ask only when a missing answer materially changes the result.
-- If the user asks for a complete review of a collection, read [Reference audit](references/reference-audit.md) and track coverage before writing.
-- Use reference material to improve the skill, then write original, task-specific guidance. Keep inspiration-repository names and links out of `SKILL.md` and its references. Preserve legally required license notices and maintain separate provenance records for data and licensing where needed.
-- Keep an idea only when it improves the intended task, fits Codex and Claude Code, does not duplicate a neighboring skill, and can work with the tools available after installation.
-- When copies or generated guides disagree, compare their content and identify the authoritative version before adapting a rule.
+- Resolve paths and existing skills from the workspace before asking the user.
+- Before adopting a rule, read the whole section it comes from and record its source, scope, exceptions, strength (must, prefer, example) and version. A true rule in the wrong place is a wrong rule. State the scope beside the rule in the skill.
+- Keep that record in `docs/sources/<area>.md` at the repository root, outside `skills/`. Write the skill text in your own words and keep source names and links out of it, except for notices a license requires.
+- Prefer official specifications and maintainers' documentation. A popular skill is evidence of an idea, not of its truth. Leave out what you could not confirm, or word it as a check to make.
 
-For synthesis decisions and material with mixed purposes or licenses, read [Research synthesis](references/research-synthesis.md).
+For several sources, a whole collection, or mixed licenses, read [Research synthesis](references/research-synthesis.md).
 
-## 3. Design the skill package
+## 3. Write the package
 
-- Use one canonical entrypoint at `skills/<name>/SKILL.md`, lowercase hyphenated names, and matching YAML `name` metadata.
-- Write a concise description that names the trigger and task boundary. Do not put a workflow summary in the description.
-- In `SKILL.md`, state the outcome, required context, decision criteria, procedure, important constraints, and stopping condition. Keep it as short as the task permits; there is no target line count. Remove generic advice that does not change a decision.
-- Put substantial conditional detail in a linked reference and load it only for the matching case. Add a script only when repeated deterministic work becomes more reliable through code. Keep examples only when they clarify a non-obvious decision.
-- Create only the resource directories the workflow uses. Avoid empty folders, placeholder examples, duplicate guides, and extra README or changelog files without a packaging need.
-- For each bundled script, make clear whether to execute it or read it, how to invoke it, its required inputs, outputs, dependencies, and side effects.
-- Make the skill self-contained after install. It must not depend on a reference checkout, an implicit global skill, an unlisted tool, a local-only file, or an unrequested package.
-- Preserve the user's scope and authorization. An instruction to evaluate, plan, or draft does not authorize unrelated edits or external actions.
-- Keep portable instructions in `SKILL.md` and host-specific metadata in the host adapter. For Codex, add `agents/openai.yaml` only when its UI metadata is useful; preserve automatic invocation and existing policy or dependency fields unless the user asks to change them. Do not run a generator over an existing metadata file without checking whether it replaces unrelated fields.
-- For tool-using skills, define the authoritative state, preconditions, resolved paths, safe write boundary, post-action verification, and stop conditions. Keep tool-specific flags and state shapes in a conditional host or workflow reference.
-- For skills that persist or resume shared work, read [Stateful skill operations](references/stateful-skill-operations.md). Do not impose lifecycle machinery on stateless tasks.
-- For tool-using skills with several meaningful branches, secrets, or staged artifacts, read [Complex workflow contracts](references/complex-workflow-contracts.md). Keep its checks conditional on those features.
+**Name and description**
 
-## 4. Test skill behavior
+- Name the skill after its task, so that the name alone tells when to use it. Some hosts show the model nothing else at first.
+- The name has 1 to 64 lowercase letters, digits and single hyphens, matches its folder, does not start or end with a hyphen, and avoids `claude` and `anthropic`.
+- The description says what the skill does, then "Use when …" in the words a user would type, then the neighbor to skip. Write it in third person, put the main use first, and stay well under the limit of 1,024 characters, with no XML tags.
+- If users often paste code, a diff, an error or an alert, say that the skill applies to pasted material too, even when the answer looks obvious. Otherwise the agent tends to answer directly.
+- Do not list the skill's steps in the description. An agent may follow the summary and never open the skill.
 
-- For an existing skill, identify a real request where the current guidance misses the mark and record the result before editing. For a new skill, run the positive request without it when practical to see what guidance is actually missing.
-- Match the evaluation to the skill type and observed failure. Test skill-specific behavior rather than the document's wording or structure.
-- Test one realistic request that should trigger the skill and one adjacent request that should not. Add a variation when project structure, missing information, or a relevant edge state could change the advice.
-- Run the positive task with the candidate skill and only the project materials needed. Use a disposable workspace for generated artifacts.
-- For complex or high-impact skills, use an independent fresh-context review when available and authorized. Give the reviewer the skill and minimum task materials, not the intended answer or suspected gap.
-- Evaluate decisions and outcomes: Did it find the right project context? Choose the right workflow? Preserve constraints? Produce verifiable behavior? Avoid triggering on the boundary request?
-- Revise only gaps demonstrated by the run, then repeat the same request. Do not judge success by matching headings, wording, or exact strings. Report pass/fail evidence by default; use numeric scores only when the user asks for them.
+**Body**
 
-For a high-impact or frequently used skill, read [Skill evaluation](references/skill-evaluation.md) and use its fresh-context scenario loop.
+- Start with the outcome and the first decision. Then give the procedure, limits and stop condition. Hosts may keep only the start of a skill after a long session, so put rules that must last at the top.
+- Keep `SKILL.md` under 500 lines and about 5,000 tokens. For each line ask whether the agent would get this wrong without it. If not, cut it.
+- Give one default and name the exception, instead of a menu. Be exact where a mistake is costly and leave room where judgment works.
+- Move detail that only one case needs into `references/`, linked directly from `SKILL.md` with the condition for reading it. Do not link from one reference to another. Files that are always read together are one file. Add a contents list to a reference over 100 lines.
+- State each fact in one file and link to it. Add no placeholder folders, README or changelog inside a skill.
+- Say once that the user's instructions and the repository's rules win over the skill's defaults.
 
-## 5. Validate delivery for both hosts
+**Behavior**
 
-- Keep one source of skill content and update the README plus Codex and Claude plugin metadata when names or inventory change.
-- Validate frontmatter, relative links, supporting files, plugin manifests, and any scripts. Confirm every linked reference is included in the package.
-- Install from the local checkout with the supported skills CLI into disposable Codex and Claude Code locations. Confirm both hosts receive the same complete skill and that every skill appears once.
-- Run the native plugin validators when available. Record environment limitations separately from manifest or content failures.
-- Update or publish only when the user has requested that release action. Record the tested revision and installation path.
+- **Unattended runs:** wherever the skill would ask a question, say what to do when nobody can answer. The usual answer is to take the safest reversible reading, state the assumption, and continue, and to stop only a step that is destructive or outside the request.
+- **Authorization:** evaluating, planning or drafting does not permit other edits or outside actions.
+- **Self-contained:** depend on no reference checkout, unlisted tool, or other skill without a fallback.
+- **Scripts:** add one only when repeated, deterministic work becomes more reliable. Say whether to run it or read it, and state its inputs, outputs and side effects. It must never wait for a prompt.
 
-For install, update, or plugin metadata work, read [Cross-host delivery](references/cross-host-delivery.md).
+Read [Stateful skill operations](references/stateful-skill-operations.md) when the skill saves, claims or resumes shared work. Read [Complex workflow contracts](references/complex-workflow-contracts.md) when it has several branches, uses credentials, or passes files between stages.
 
-Stop when the trigger is distinct, the positive task follows the intended decisions, the boundary task stays out, and both hosts discover the same self-contained package.
+## 4. Test behavior
+
+- Record the failure before editing. Use the previous version as the baseline for an existing skill, and no skill as the baseline for a new one.
+- Run one request that should trigger, one near miss that should not, and one case with missing information. Use fresh contexts, and repeat each at least three times because results vary.
+- Judge decisions and results, not headings or wording. Report counts, such as "triggered 2 of 3", for the skill and for the baseline.
+- When a run fails, first try to replace, narrow, move or delete text. Add text last. Then repeat the same request.
+- After a major model or host update, repeat the checks and remove rules that no longer change the result, one at a time.
+
+For an important or often used skill, read [Skill evaluation](references/skill-evaluation.md).
+
+## 5. Deliver
+
+- Update README, manifests and links when a skill is added, renamed or removed.
+- Validate frontmatter, links and manifests with the hosts' own validators.
+- Publish or release only when the user asks.
+
+For install, update or manifest work, read [Cross-host delivery](references/cross-host-delivery.md).
+
+Stop when the skill triggers on its own request, stays out of the neighboring one, beats its baseline, and loads the same way in both hosts. Say what you did not test.

@@ -1,7 +1,6 @@
 {
   "name": "go-harness",
-  "version": "0.1.0",
-  "description": "Reusable software engineering, research, planning, testing, frontend, and React workflows for Codex and Claude Code.",
+  "description": "Engineering skills for Codex and Claude Code: brainstorming, specs and plans, implementation, code review, debugging, incident investigation, testing, Go, React, frontend design, research notes and skill writing.",
   "author": {
     "name": "go-harness"
   }

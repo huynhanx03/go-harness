@@ -1,63 +1,58 @@
 # Data visualization
 
-Use this guide for dashboards, reports, monitoring views, metric cards, charts, and data-heavy tables. Keep domain thresholds and calculations in the product's existing business layer.
+Use this guide for metrics, dashboards, charts and data-heavy tables. Calculations and thresholds belong to the product's own logic, not to the chart.
 
 ## Start from the question
 
-Name the decision the user needs to make before choosing a visual:
+| Question | Show |
+| --- | --- |
+| What needs attention now? | A status summary or a ranked list with severity and age |
+| How did it change over time? | A line chart, or a time-ordered table |
+| Which is larger? | A sorted bar or dot plot from a shared zero |
+| What makes up the total? | A stacked bar or a table with the total and shares |
+| How are values spread? | A histogram or box plot with the sample size |
+| What is the exact value? | A table or a labeled list |
 
-| Question                            | Useful representation                 | Context to include                                          |
-| ----------------------------------- | ------------------------------------- | ----------------------------------------------------------- |
-| What needs attention now?           | Status summary, ranked list, or queue | Scope, severity meaning, freshness, next action             |
-| How did a measure change over time? | Line chart or time-ordered table      | Range, interval, unit, missing periods, comparison baseline |
-| Which groups are larger or smaller? | Sorted bar or dot plot                | Shared scale, category names, value and unit                |
-| What makes up a total?              | Stacked bar or component table        | Total, parts, denominator, whether values can be negative   |
-| How are values distributed?         | Histogram, box plot, or ordered table | Sample size, bins or quartiles, outliers, range             |
-| What are the exact values?          | Table or compact metric list          | Units, labels, source, timestamp or freshness               |
+If a sentence or a table answers faster, use that. Do not add a chart, sparkline, ring or gauge to fill space, and never draw a trend from a single value.
 
-If a chart does not make a relationship easier to understand, show a table, label/value list, or plain explanation instead. Do not add a chart to fill space or decorate a dashboard.
+Use the chart library that is already installed. For one small, static shape, plain SVG or CSS is lighter than a new dependency.
 
 ## Define each metric
 
-Before placing a number in a card, chart, or table, verify:
+Before showing a number, know what it counts and excludes, its scope, unit, period, how it is aggregated, what it is compared with, and how fresh it is. Show the unit and the comparison next to the value.
 
-- What is counted or calculated, and what is excluded?
-- What entity, environment, account, region, or time range does it cover?
-- What unit and aggregation does it use? Is a rate distinguished from a total?
-- What comparison is shown, and does it use the same interval and denominator?
-- When was the value sampled or refreshed? Is it partial, delayed, estimated, or permission-limited?
-- Does a known target, threshold, or state label come from product logic?
+- Keep a rate apart from a total, and an estimate apart from a measurement.
+- Compare equal periods with the same denominator. Mark a period that is still running.
+- Use one time range and one set of filters for the number, the chart and the table that belong together.
+- Color a value only when the product defines what the state means, and say the state in words too.
 
-Show the unit and comparison context near the value. A number without a definition, scope, or period can be more misleading than no number. Keep zero, unavailable, stale, partial, and failed values distinct.
+## Compose a dashboard
 
-## Compose dashboards around decisions
+- Lead with what changes the next action. Keep the top row to those few values.
+- Separate health, workload, trend and inventory when they answer different questions.
+- Sort exceptions by severity, age or a sort the user chose, and say which one is active.
+- When data refreshes by itself, keep the selection, scroll position and time range, and let people pause it. Do not animate every change.
 
-- Lead with the current condition or the question operators ask first, not the backend response order.
-- Separate status, workload, trends, and infrastructure health when they support different decisions. Group related totals and expose important freshness or risk separately.
-- Keep top-level metrics limited to the values that change what the user does next. Make a metric clickable only when it leads to a useful, scoped destination.
-- Order exception lists by a real severity, recency, or user-selected sort. State which ordering is active.
-- Keep related filters near the results. Preserve filters, sort, and pagination in the URL when users need shareable or reloadable views and the application supports it.
-- Do not color every number. Use semantic status only when the product defines its meaning; show the state in text as well.
+## Make charts readable
 
-## Make charts readable and honest
+- Label axes, units and period in the chart or right beside it. A tooltip adds detail; it does not carry the only label.
+- Start bars at zero. If a line chart does not start at zero, make the axis obvious.
+- Sort categories by value or by a stable product order.
+- Limit the series to what people can tell apart, and label lines directly when there are few. Never rely on hue alone: add a label, line style or shape.
+- Keep one color meaning across screens and themes. Give shapes and lines 3:1 contrast against the background and against their neighbors when people must tell them apart.
+- Show gaps as gaps. A missing sample is not zero and is not a straight line between its neighbors.
+- For long histories, aggregate and say so. Keep outliers that matter.
 
-- Label axes, units, time periods, and series in the chart or its adjacent text. A tooltip supplements context; it does not replace an essential label.
-- Use comparable scales for comparison. Avoid truncated baselines that exaggerate differences in bar charts; if a non-zero axis is necessary for a different chart, make it visible and explain the reading.
-- Keep category ordering meaningful, usually by value or a stable product order. Limit series to what can be distinguished and traced.
-- Use consistent color meaning across screens and themes. Pair hue with labels, line style, shape, or direct value labels so color is not the only distinction.
-- Show gaps honestly. Distinguish missing samples from zero and do not draw interpolation that suggests observed data when none exists.
-- Give charts enough space for labels and interactions. Prefer direct labels for a small number of series; use a legend when that improves scanning.
-- Respect data density: aggregate or allow a useful time range for long histories, preserve outliers when they matter, and do not label every point when labels collide.
-- Keep update motion quiet. Preserve the user's reading position and selected range when live data refreshes.
+## Tables
 
-## Support keyboard and assistive use
+Align numbers to the end of the cell with `tabular-nums`, keep the unit in the header or the cell, and keep signs and decimals consistent. Keep the identifying column first. Put sorting on real buttons in the headers and expose the sort direction.
 
-- Provide a concise text summary of the chart's takeaway, current range, and meaningful change.
-- Provide exact values in an accessible table or equivalent when users need to inspect or export them.
-- Ensure series and controls have names, keyboard access, visible focus, and announced selected values. Do not encode status or comparison in color alone.
-- When a chart library uses a canvas or SVG without useful semantics, add the library's supported accessible description and a text equivalent.
-- Use locale-aware date, number, percentage, and currency formatting. Keep units, signs, and negative values understandable in RTL layouts.
+## Keyboard and assistive technology
 
-## Test representative data
+- Put a one-sentence summary near the chart: the takeaway, the range and the main change.
+- Offer the exact values as a table or a download when people need them.
+- Give the chart a name. Make series toggles and range controls real buttons with a visible state.
 
-Review the same chart or table with an ordinary range and at least one state that could expose a defect: no samples, one sample, a zero value, a negative or unusually large value, a missing interval, long category names, or a large result set. Use only states supported by the product. Confirm that labels, totals, scales, and summaries remain consistent.
+## Test with awkward data
+
+Try no samples, one sample, zero, a negative, a very large value, a missing interval, long names and many rows. Use the cases the product can really produce, and check that totals, labels and summary still agree.
