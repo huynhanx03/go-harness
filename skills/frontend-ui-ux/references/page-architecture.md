@@ -1,111 +1,85 @@
 # Page architecture
 
-Use this guide when creating a page, reshaping information architecture, or changing the primary task path. Choose a pattern from the user's job and the data's relationships, then adapt it to the product.
+Use this guide when creating a product screen, changing its structure, or changing the path through a task. For marketing and other public pages, use [Public pages](public-pages.md).
 
-## Start from the user's journey
+## Start from the first question
 
-Map the shortest useful flow:
+Write one sentence: who is here, what they ask first, and what they do next. "The on-call engineer asks whether the cluster is healthy, then opens the node that is not." Order the screen by that sentence, not by the API response or the database table.
 
-1. **Arrive:** where the user enters and what context they carry.
-2. **Understand:** the state, content, or options needed for a decision.
-3. **Act:** the primary operation and any required confirmation.
-4. **Recover:** what happens when data is missing, the action fails, or access is limited.
-5. **Continue or exit:** where success leads, how to return, or how to investigate further.
+Then place content by its job:
 
-Keep a screen focused on one primary job. Secondary jobs may share the page when they are related and do not compete with the main action. Put essential context next to the action that uses it.
+| Content | Place |
+| --- | --- |
+| State that changes the decision | First, and visually strongest |
+| Evidence that explains the state, or is needed to act | Right beside it |
+| Values people compare | One aligned group with a shared scale |
+| Scope, time range, version, freshness | Next to the data they qualify |
+| Rarely used detail and inventory | Lower, or behind disclosure |
 
-## Select a screen structure
+Give the screen one main job and one visually dominant action. Group by the user's task, not by service or table. Say each fact once.
 
-| Archetype                   | User's job                                 | Useful structure                                                                            | Common failure                                                   |
-| --------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Marketing or landing        | Understand value and decide whether to act | Clear proposition, product evidence, focused proof, one primary action, relevant details    | Generic hero, invented proof, repeated feature-card rows         |
-| Product or service page     | Assess a specific offer                    | Product or service material, differentiating details, price or terms, action                | Hiding the offer below decorative storytelling                   |
-| Operations dashboard        | Spot risk and choose where to investigate  | Current status, high-signal workload, recent trend when meaningful, direct drill-down       | Dashboard-as-card-wall with no next action                       |
-| Analytics page              | Answer a question about performance        | Comparison context, time range, metric definition, visualization, underlying records        | Chart without units, baseline, or meaningful comparison          |
-| Browse or table             | Find, compare, filter, or act on records   | Search and filters near results, stable columns, visible status, row actions                | Overloading columns, hidden controls, no empty or filtered state |
-| Detail page                 | Understand one entity and act on it        | Identity and current status, primary action, summary, evidence, secondary sections          | Making the user assemble context from raw fields                 |
-| Create or edit form         | Provide valid information and save it      | Task-ordered fields, clear requiredness, helpful defaults, inline errors, save feedback     | Long undifferentiated form, validation only after losing work    |
-| Multi-step flow             | Complete a task with dependent decisions   | Named steps, progress, retained values, review, back and recovery paths                     | Steps that do not correspond to real decisions                   |
-| Settings                    | Change a preference or configuration       | Group by user goal, show current value, indicate save behavior, isolate destructive actions | Ambiguous toggles or hidden save state                           |
-| Search or command interface | Find an item or invoke an action quickly   | Search field, meaningful suggestions, keyboard navigation, clear no-result state            | Suggestions that cannot be distinguished or reached by keyboard  |
-| Onboarding                  | Reach first useful result                  | Minimal setup, progress, skip or defer where valid, contextual explanation                  | Asking every possible preference up front                        |
-| Commerce or booking         | Choose and commit to an offer or time      | Product/place evidence, options, availability, terms, total cost, action                    | Hiding fees, availability, or selected options until late        |
-| Editorial or documentation  | Read, learn, or reference content          | Title, metadata, reading hierarchy, contents when useful, related material                  | Overdesigned typography that reduces reading comfort             |
+## Choose the structure
 
-If two archetypes fit, select the one that matches the most important user decision. Do not combine full templates by default.
+| Screen | Order | Common failure |
+| --- | --- | --- |
+| **Overview** | Scope and freshness, overall state with its cause, the workload most at risk, recent changes, inventory | A wall of equal cards with no next step |
+| **Analytics** | Question and time range, key result with unit and baseline, a chart for the same question, the rows behind it | Chart, number and table use different ranges |
+| **Browse and select** | Search and filters, result count and active filters, rows, paging | Filters far from the results; "no data" and "no match" look the same |
+| **Record detail** | Identity and current state, main action, short summary, evidence, history and related records | Every field shown as an equal card |
+| **Settings** | What this affects, groups by user goal, how saving works, destructive zone last | Unclear whether a change is already saved |
+| **Create or edit** | Fields in the order people can answer, defaults, inline errors, save feedback | One long form with no groups |
+| **Multi-step** | What is needed, one real decision per step, review, result and next step | Steps that match the database, not the decisions |
+| **Search or command** | Input, distinguishable suggestions, keyboard choice, no-result state | Suggestions that look the same |
+| **Onboarding** | The least setup needed for a first useful result, then optional steps | Asking for every preference up front |
 
-## Order information by decision value
+If two fit, take the one that serves the most important decision. Do not stack both.
 
-- Lead with the answer or state needed first. Put context before a number when the number is otherwise ambiguous.
-- Give each section one purpose. Avoid repeating the same fact in a hero, card, chart, and callout unless the repetition improves a critical task.
-- Group related information by the user's mental model, not by backend resource or response shape.
-- Put actions beside the content they affect. Keep one primary action visually dominant; give secondary and destructive actions distinct weight.
-- Keep navigation names stable across screens. Use tabs for peer views inside one task; use links or navigation for a change of destination.
-- Use progressive disclosure for optional detail, advanced configuration, or raw data. Keep information needed for the current decision visible.
+Details that are easy to miss:
 
-## Compose common operational screens
+- **Overview:** keep the top metrics few. A number is worth a link only when the destination answers the next question. A nonzero count is not bad unless the product defines a threshold.
+- **Browse:** put identity first, then status, then the values people compare. Keep row actions visible and say which record they affect. Use a side panel when people inspect many records in a row.
+- **Detail:** use a timeline for events, a table for comparable items and a description list for fixed properties.
+- **Settings:** use one column. Explain consequential options where they are chosen.
+- **Multi-step:** show progress only when the total is known. Keep answers when the user goes back.
 
-### Overview and dashboard
+## Choose the container
 
-- Start from the operator's first question: “Is anything wrong?”, “What changed?”, or “Where should I go next?”
-- Separate identity and overall health from workload volume, trend, and node/service health when they answer different questions.
-- Keep the number of top-level metrics small. Group related totals; give risk, freshness, and meaningful changes their own visual channel.
-- Treat thresholds as product logic. Do not infer that every nonzero value is bad. If no threshold exists, show the value and describe its meaning neutrally.
-- Make a metric actionable only when there is a useful destination or filter behind it.
+Use the lightest container that explains the relationship:
 
-### Tables and record lists
+1. Open section: heading, alignment and space.
+2. Divider: peers in a list or a comparison.
+3. Quiet background: a sub-panel or another type of content.
+4. Card: one distinct object, or a unit that is clicked or moved as a whole.
+5. Overlay: a menu, popover or dialog that really sits above the page.
 
-- Choose columns around comparison decisions. Order them from identity, status, and primary differentiators to supporting values.
-- Put search, filter, sort, pagination, and bulk actions near the data they control. Preserve applied filters and sorting in the URL when the app convention supports deep links.
-- Give status a label and meaning. Use consistent alignment and `tabular-nums` for comparable values.
-- Keep row actions discoverable without making every row a button. Ensure keyboard users can reach each action and know which record it affects.
-- Show whether the user is seeing no data, no matches, or a restricted result. Keep counts and pagination consistent with the filtered data.
+Avoid cards inside cards. A row of identical cards says that everything matters equally; use it only when that is true. Leave empty space empty instead of filling it with charts, badges or totals.
 
-### Detail and configuration screens
+## Match density to use
 
-- Put entity identity, state, and primary action at the top. Follow with the information used to explain or change that state.
-- Use tabs only when views are peers and users need to switch among them. Use sections or disclosure for progressive detail within one view.
-- Label values in the user's language. Format dates, units, identifiers, and long values deliberately.
-- Keep destructive actions away from routine actions and provide a confirmation or undo appropriate to their consequences.
+Screens used all day need compact aligned rows, stable positions and few clicks. First-time and occasional screens need more explanation and space. Choose by audience and frequency, not by taste.
 
-## Compose public-facing pages
+## Navigation and state
 
-Use [Public-page design](public-page-design.md) to select sections from the visitor's questions, available proof, and intended action.
+- Use tabs for views of the same thing and links for a new place. Do not hide a frequent destination behind a menu to look tidy.
+- Keep filters, sort, page, selected tab and selected record in the URL when people reload, share or go back to them. Keep hover, open menus and drafts out of it.
+- Going back from a detail view returns to the same filters, position and selection.
+- Breadcrumbs show hierarchy. They do not replace a working parent page.
+- Keep a name identical in the menu, the title and the messages.
 
-## Match visual density to context
+## Follow the whole path
 
-- High-frequency operator tasks benefit from consistent alignment, compact but readable rows, stable status placement, and low-friction navigation.
-- First-use and public-facing tasks need stronger explanation and contextual evidence, with enough spacing to build confidence.
-- Dense screens can still feel calm when grouping, alignment, and type are consistent. Generous whitespace is useful when it separates different ideas; empty space around incomplete content is not a substitute for hierarchy.
-- Do not add charts, steps, totals, testimonials, or badges because a layout appears sparse. Add a visual only when real content supports it and it helps the task.
+For a new screen, check the steps around it:
 
-## Design the path around the page
+- **Entry:** which search, filter or record does the user bring?
+- **Orientation:** are the object, scope, status and permissions visible before a consequential action?
+- **Recovery:** what happens to input and context when the request fails, access is missing, or the item was changed or deleted?
+- **Next:** where does the user land, what changed, how do they continue?
 
-For any new screen or substantial reshaping, trace the journey through the interface rather than stopping at the page boundary:
+For a large page, fill in this table before styling. It exposes repeated sections and missing recovery:
 
-- **Entry:** What brought the user here? Preserve a useful search, filter, selected record, origin, or campaign context.
-- **Orientation:** Make the current object, scope, status, and permission visible before presenting a consequential action.
-- **Decision:** Place the relevant evidence beside the choice. Distinguish required information from optional detail.
-- **Action:** Keep the primary operation explicit and provide an appropriate confirmation, optimistic state, or pending state.
-- **Recovery:** Preserve input and context when a request fails, the user lacks permission, the data changes, or an item no longer exists.
-- **Next step:** Show where the user landed, what changed, and how to continue or return.
+| Order | User question | Content | Action | When it fails or is empty |
+| --- | --- | --- | --- | --- |
 
-The same content can need different architecture for different users. A first-time visitor may need explanation and proof; a returning operator may need a compact current state and a direct action. Choose for the intended audience and frequency.
+## Narrow screens
 
-## Keep navigation and page state coherent
-
-- Group navigation by user destination or task, not by the application's internal service or database structure.
-- Use tabs for sibling views within the same task context. Use route navigation for a new destination, resource, or major task.
-- Provide a visible way back from a deep detail view. Preserve the list's useful selection, search, and scroll context when the product architecture allows it.
-- Keep breadcrumbs for hierarchical orientation, not as a substitute for a usable parent route.
-- Put state in the URL when it is useful to reload, share, bookmark, or traverse with browser history. Keep temporary interaction state out of the URL unless the product convention says otherwise.
-- Do not hide a primary destination behind a menu just to reduce navigation chrome when users need it often.
-
-## Map content before implementation
-
-For a page with several sections or states, write a compact structure before styling:
-
-| Order | User question or action | Evidence/content | Interaction | Failure or alternate state |
-| ----- | ----------------------- | ---------------- | ----------- | -------------------------- |
-
-Use the map to spot missing proof, repeated sections, unsupported interactions, and missing recovery paths. It is a working aid for substantial changes, not a required document for a small component refinement.
+Decide the narrow order before building the wide one: identity, state and main action first; paired evidence stacked together; tables handled as in [Responsive design](responsive-design.md#tables).

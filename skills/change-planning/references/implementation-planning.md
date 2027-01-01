@@ -1,48 +1,62 @@
 # Implementation planning
 
-Turn the agreed outcome into ordered work that names real code, real dependencies, and evidence of completion.
+Turn the agreed outcome into ordered work that names real code, real dependencies and proof of completion.
 
-## 1. Read the agreed contract and repository
+## Ground the plan
 
-- Read repository instructions and the agreed spec or requirements. Check the current branch and working tree so the plan preserves existing changes.
-- Classify the work as greenfield, a new capability in an existing product, a behavior change, or a behavior-preserving refactor. Do not make an existing-code plan for a greenfield project or add product behavior to a pure refactor.
-- If the desired behavior is materially open, use `brainstorm` or the behavior specification guidance before task breakdown. If a consequential technical approach is open, settle it with the technical design guidance or record an explicit dependency; do not hide it in an implementation task.
-- Detect an established planning workflow. Read its root configuration, current capability spec, artifact schema, dependency graph, and artifact-specific instructions/templates. Use its task artifact and completion format when the request asks for a native change; do not create a competing plan or claim an incomplete artifact set is ready.
-- In an existing product, inspect the relevant route, feature, data flow, shared components, tests, and adjacent implementation patterns. Follow behavior from entry point to the layer that owns it. For greenfield work, inspect the manifest, repository conventions, existing assets, and available requirements; distinguish planned files from verified existing paths.
-- Read package scripts, tool versions, fixtures, and CI conventions. Verify existing paths and commands against the checkout. Label justified future paths as `Create`; derive commands from available scripts or mark new commands as proposed or conditional.
-- Identify the existing contract, compatibility constraints, permission model, localization, and design tokens that the change must preserve.
-- If source code or an external contract is unavailable, do not invent its paths, endpoints, payloads, or commands. Record the assumption or create a narrowly scoped discovery task only when its result is needed to unblock later tasks.
+- Confirm which spec or outcome the plan serves. If the behavior is still open, settle it first. If one decision is open, mark the tasks that depend on it as blocked and name who decides.
+- Follow the current behavior from its entry point to the layer that owns it. Read adjacent code, shared components, tests, scripts and CI.
+- Check every path and command against the checkout. Mark new files **Create** and existing ones **Modify**. Mark a command that does not exist yet as proposed.
+- When source or an external contract is unavailable, record the assumption, or add a discovery task with a concrete output. "Investigate" alone is not a task.
+- **New product:** the first slice sets up the minimum scaffold and completes one user journey.
+- **Refactor:** list the entry points and the behavior that must not change, and plan the evidence for it. Add no features.
 
-## 2. Map behavior to implementation
+## Map behavior to code
 
-For each requirement and acceptance scenario, identify:
+For each requirement, trace the shortest path from entry to observable result: route or handler, use case, the layer that owns the rule, data source, shared UI, and the highest layer where a check can observe the result. Put each rule in the layer that already owns such rules in this repository. Use a table only when there are several requirements.
 
-- The user-visible behavior to add or preserve.
-- The owning layer: route, feature, domain/service, shared component, or platform.
-- Verified existing files to change and proposed new files justified by the work.
-- Dependencies or decisions that determine task order.
-- The highest useful check that proves the behavior.
+## Tasks
 
-Use a short requirement-to-task map when a plan has multiple requirements or scenarios. A small change can reference them inline. Do not leave an accepted behavior without an implementation task and a verification path.
+Each task states:
 
-Prefer a small vertical slice that reaches the user-visible result. Group work by dependency and ownership. Keep each task small enough to review independently; split tasks that change unrelated behavior. Avoid creating an abstraction until more than one real caller needs it.
+- **Outcome:** the behavior or contract it changes.
+- **Files:** what to create or modify.
+- **Depends on:** a decision, interface, migration or earlier task.
+- **Check:** the scenario and the exact command with its working directory.
 
-## 3. Make tasks executable and verify them
+Name an interface, with exact names and types, when another task consumes it. Leave out code the implementer can derive: a wrong detail fixed too early spreads into every later task. Each step should have only one reasonable reading.
 
-- Map every acceptance scenario to a meaningful check. Test through the highest layer that owns the behavior; add lower-level coverage only for logic that is hard to reach above.
-- Follow repository test rules. Avoid tests that only check constants, constructors, exact strings, or serialization without behavior.
-- For UI changes, include the relevant viewport widths, data states, keyboard path, theme or locale, and browser evidence. Use real project fixtures and named scripts.
-- State the exact command and working directory. Distinguish checks that are required from optional checks that need unavailable services or credentials.
-- Include migration, API compatibility, security, performance, or rollback work only when the spec or repository makes it relevant.
+Split a task when a reviewer could reject one half and accept the other. Join tasks that would leave the product broken in between.
 
-Each task should say what observable result it owns, which verified or proposed files it touches, what it depends on, and how completion will be checked. Name consumed and produced interfaces when another task or contributor relies on them; omit interface blocks when tasks are independent. Keep verification beside the task that owns the behavior, reserving a final task for cross-cutting integration checks. Keep details at the level an implementer cannot safely infer, not as a transcript of the code.
+## Order
 
-## 4. Write the plan
+- Build a thin slice through all layers that produces one observable result, then extend it. Avoid one task per layer.
+- **Wide mechanical change** (rename, new type, changed signature across many callers): add the new form beside the old, migrate callers in batches that each keep the build green, then remove the old form. If batches cannot stay green, say that only the end state will.
+- Tasks may run in parallel only when they share no file and no unsettled interface. Say why. Otherwise give an owner and a merge order.
 
-Use the project's established artifact, location, and style. If no format exists, structure a plan as:
+## Checks
+
+- Map each acceptance scenario to one check at the highest layer that owns the behavior. Go lower only for complex logic that is hard to reach from above.
+- Keep a check, and any documentation, in the task it belongs to. Reserve a last task for checks across tasks.
+- Mark each check as required, or as conditional on a named service or credential.
+- **UI:** the real route, narrow and wide screens and a width around each breakpoint, keyboard path, main data states, accessibility, production build. A screenshot does not prove data or keyboard behavior.
+- **API or backend:** request and response, permissions, transaction boundary, and recovery from errors.
+- List up to five likely inputs or failures that the spec implies and no check covers. Give each one to a task. If the expected behavior is unclear, it belongs in the spec first.
+
+## Extra work
+
+Add these only when the spec or the code makes them relevant: API or data compatibility, migration and rollback, secrets and audit, cache invalidation, concurrency and safe retry, performance limits, telemetry, translations, feature flags, release notes.
+
+## Unattended execution
+
+If the plan will run without a person, give it an end state, the exact command that proves it, a limit on time or attempts, and one line that the checks must not be weakened to pass. Then look for ways that command could pass without the work being done, such as deleting the callers or running part of the suite, and add a second check that rules them out.
+
+## Template
+
+Use this when the repository has no format of its own.
 
 ```markdown
-# Feature implementation plan
+# Change name: implementation plan
 
 ## Context
 
@@ -50,25 +64,14 @@ Use the project's established artifact, location, and style. If no format exists
 
 ## Ordered tasks
 
-## Verification
+## Checks across tasks
 
 ## Risks and open decisions
 ```
 
-Each task states the change, verified existing or clearly proposed new files, dependencies, and observable result. Keep commands next to the behavior they verify or in a short verification section. Do not invent existing paths, scripts, endpoints, or architecture.
+## Review
 
-For a complete native change or implementation-ready handoff, follow the resolved schema's required transitive artifact set, dependency order, per-artifact instructions/templates, and task format. Skip only artifacts the schema explicitly marks optional or skipped. If the user requested an exact subset, keep the deliverable within that scope and name the remaining prerequisites instead of marking the change complete. Do not initialize a new workflow or create its root unless the user asks.
-
-## 5. Self-review
-
-- Trace every requirement to at least one task and every acceptance scenario to a check.
-- When a plan or upstream artifact changes, reconcile the contract, design, task order, producer/consumer interfaces, and verification mapping in both directions. Remove orphan tasks and restore any accepted outcome that lost its implementation or check.
-- Confirm task order follows real dependencies and no task assumes an unresolved product decision.
-- Check commands and paths against repository files and package scripts.
-- Check that native artifact dependencies and task syntax are satisfied, or clearly identify the requested partial handoff.
-- Keep the plan proportional: include decisions, dependencies, and checks that change implementation; omit code the implementer can derive from the spec and repository.
-- Preserve the user's requested scope and execution authorization. A plan does not authorize implementation when the user only asked for planning.
-
-The plan is ready when an engineer can follow it in sequence and verify each important result without guessing.
-
-For any native artifact workflow, or for multi-layer changes, substantial UI work, migrations, or long execution plans, read [Implementation plan quality](implementation-plan-quality.md).
+- Every requirement has a task and every scenario has a check, or is marked out of scope.
+- Every task traces back to a requirement. Remove utilities, cleanup and upgrades that none needs.
+- Order follows real dependencies, and names match between tasks that share an interface.
+- An engineer can start at the first task and reach the result without filling product gaps by guesswork.

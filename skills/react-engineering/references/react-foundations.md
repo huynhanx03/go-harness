@@ -2,6 +2,8 @@
 
 Use this guide when a change depends on how React renders, retains state, runs effects, or handles user events.
 
+Sections: render snapshots, state ownership, Effects, identity, server rendering.
+
 ## Render from a snapshot
 
 A component receives one render's props and state and returns JSX. Keep that calculation pure: same inputs produce the same UI, and rendering does not mutate shared objects, write to storage, send requests, or perform DOM work. React may render more than once, especially in development Strict Mode. External work belongs in an event handler or an Effect that synchronizes with an external system.
@@ -47,6 +49,8 @@ Use the narrowest owner that can coordinate the required readers and writers.
 | Focus target or external object handle | A ref when rendering does not depend on it |
 
 Avoid two authorities for the same value. In a controlled component, the caller owns `value` and receives `onValueChange`. In an uncontrolled component, the component owns its value and accepts an initial `defaultValue`. Do not sync one to the other in an Effect.
+
+Use context for values that many distant components read and that change rarely, such as theme, locale or the signed-in user. Passing props down a few levels is fine; try that, or `children`, first.
 
 Keep the source state for async data with its status. A missing query result is not an empty result unless the API has succeeded with an empty collection. Prefer the query library's `isPending`, `isError`, and `data` contract over duplicate `isLoading`, `hasData`, and `hasError` booleans that can contradict one another.
 
@@ -103,10 +107,3 @@ Use explicit conditional branches when a numeric value can be zero. `count && <B
 ## Keep server rendering predictable
 
 Effects do not run during server rendering. Do not read `window`, `document`, or `localStorage` during render unless the component is guaranteed to be client-only. Avoid using client-only preferences to produce markup that disagrees with the server's initial markup. Follow the app's established hydration strategy for theme, locale, and persisted preferences.
-
-### React references
-
-- [Render and Commit](https://react.dev/learn/render-and-commit)
-- [State as a Snapshot](https://react.dev/learn/state-as-a-snapshot)
-- [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect)
-- [Synchronizing with Effects](https://react.dev/learn/synchronizing-with-effects)

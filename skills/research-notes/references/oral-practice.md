@@ -4,7 +4,7 @@ Use this guide for conversational study, mock interviews, viva preparation, or q
 
 ## Establish the basis
 
-Use the learner's notes, stated syllabus, supplied sources, or a clearly bounded topic. Identify the target level and purpose from context. Do not invent exam requirements, a scoring rubric, or expected coverage.
+Use the learner's notes, stated syllabus, supplied sources, or a clearly bounded topic. Tie questions and answers to chapter or page locators when you have them, and mark a question that goes beyond the inspected material as an extension. Identify the target level and purpose from context. Do not invent exam requirements, a scoring rubric, or expected coverage.
 
 If the materials do not support a factual answer, say so. Offer to inspect the cited source or mark the point as unverified; do not fill the gap from memory while presenting it as note-backed.
 
