@@ -1,64 +1,56 @@
 # Security and trust-boundary testing
 
-Read this guide when a change touches authentication, authorization, tenant isolation, untrusted input, secrets, privacy, external network access, or another security boundary.
+Use this guide when a change touches login, permissions, tenants, untrusted input, secrets, privacy or outbound network access.
 
-## Start with the threat and the enforcing boundary
+## Test where the rule is enforced
 
-Trace the data or identity from its source to the protected resource or side effect. Identify the actor, asset, trust boundary, enforcement point, and harm a plausible defect could cause. Use the repository's policy, API contract, and architecture to define expected behavior. Do not turn a general security checklist into requirements the product does not have.
+Trace the identity or the data from its source to the protected resource. Name who could abuse the path, what they would gain, and the line that stops them. Take expected behavior from the product's policy; do not turn a general checklist into requirements the product does not have.
 
-Choose the boundary that actually enforces the promise:
-
-| Promise | Useful boundary | Insufficient evidence by itself |
+| Promise | Test at | Not enough alone |
 | --- | --- | --- |
-| A role may perform an operation | Backend authorization policy or protected service entrypoint | A hidden or disabled UI control |
-| A caller can access only its tenant's data | Backend query/use-case path with distinct principals and real tenant-owned records | A mock that returns only the caller's tenant |
-| Untrusted input is parsed or constrained | The public parser, route, or adapter that first accepts it | A private helper with already-sanitized input |
-| SQL or storage isolation is enforced | The supported database, migrations, and protected query path | A repository mock or permissive fake database |
-| Browser-origin protection is enforced | The configured browser/session and request boundary | A handler test that omits cookies, origin, or CSRF state |
-| A secret is not exposed | The actual response, logs, traces, and persisted output that could contain it | Checking only that the secret is not in one response field |
+| Only this role may act | The backend entry point | A hidden or disabled button |
+| Callers see only their tenant's data | The real query path with two tenants' rows | A mock that returns one tenant's rows |
+| Untrusted input is constrained | The first parser or route that accepts it | A helper that receives clean input |
+| Storage enforces isolation | The real engine and migrations | A mocked repository |
+| Browser-origin protection works | The real request path with cookies and origin | A handler test without them |
+| A secret does not leak | Responses, logs, traces and stored output | One response field |
 
-The highest useful layer is the one that can observe the security outcome with stable setup. Add lower-level tests only for distinct controls or logic that cannot be reached clearly above.
+## Prove both sides
 
-## Build positive and negative controls
+For each rule:
 
-For each security rule, include both sides when the contract permits them:
+1. **Allowed:** an authorized caller with valid input gets the intended result. Without this case, code that rejects everyone passes.
+2. **Denied:** the relevant caller or input is rejected at the intended check, not by an earlier unrelated error.
+3. **No effect:** the denial disclosed nothing and wrote, queued, charged and published nothing. Read stored state through a separate query.
 
-1. **Allowed control:** valid input and an authorized actor preserve the intended value and reach the permitted outcome.
-2. **Denied case:** a relevant invalid, unauthenticated, unauthorized, wrong-owner, wrong-tenant, expired, or revoked case is rejected according to the contract.
-3. **No-effect oracle:** denial does not disclose protected data, mutate durable state, enqueue work, charge, publish, or perform another forbidden effect.
+Use at least two real tenants or owners with different, non-default values, so a dropped or swapped identity shows up. Confirm status codes and whether a missing resource may be revealed from the public contract.
 
-A test that only proves rejection may pass if the implementation rejects everyone. Use distinct non-default principals, tenants, resources, and field values so dropped or swapped identity data cannot hide. Read durable state through a separate query or boundary when the promise concerns persistence.
+For a reported bypass, reproduce the exact sequence with separate accounts first. Include the step that made it possible, such as a deletion, a revoked role or a cached permission.
 
-Do not invent status codes, response wording, or existence-disclosure policy. Confirm these from the public contract. Assert exact messages only when callers depend on them.
+## Cases by boundary
 
-## Derive cases from the actual attack surface
+Pick only what the system has.
 
-Select only cases that apply to the inspected system:
-
-| Boundary | Risk-driven cases to consider |
+| Boundary | Cases |
 | --- | --- |
-| Identity and session | Missing, malformed, expired, revoked, wrong audience, or wrong issuer credentials; privilege changes; session invalidation |
-| Authorization | Wrong role, owner, resource, tenant, or action; authorization before side effects; background jobs retaining the correct tenant context |
-| Input parsing | Missing versus empty versus zero, malformed encodings, boundary lengths, Unicode normalization, duplicate fields, unsupported versions, and safe-value preservation |
-| Database and query | Injection-shaped values remain data; filters are bound to the authenticated identity; constraints and transactions use the supported engine |
-| Network fetches | If user-controlled URLs are fetched, test the actual host/IP/redirect policy and forbidden destinations at the layer that resolves and connects |
-| Files and uploads | If paths or files are accepted, test traversal, canonicalization, size/type rules, storage ownership, and access after upload |
-| Browser requests | If cookie-based browser auth is used, verify the configured CSRF, origin, cookie, and credential behavior through the real request path |
-| Secrets and privacy | Ensure credentials and personal data are absent from responses, logs, traces, errors, fixtures, and recorded traffic where applicable |
-| Abuse and resource limits | For exposed operations, test documented rate, size, pagination, and work limits without turning a functional test into an unmeasured load test |
+| Session | Missing, malformed, expired, revoked, wrong audience or issuer; privileges changed mid-session |
+| Authorization | Wrong role, owner, tenant or action; the check runs before the effect; every id in the request is checked, not only the main one |
+| Batch, stream and background work | Permission per item in a batch; the same check on streaming calls as on single calls; a consumer that takes identity from the message keeps the right tenant |
+| List, search, export | Filters are bound to the caller; page cursors and cache keys from another user do not work |
+| Input | Absent, empty and zero; length limits; odd encodings; duplicate fields; injection-shaped values stay data |
+| Outbound fetch | A user-supplied address cannot reach forbidden hosts, also after a redirect or a DNS change |
+| Files | Path traversal, size and type limits, who may read the file afterwards |
+| Cookies | The configured cross-site request and origin rules, through the real path |
+| Secrets and personal data | Absent from responses, logs, traces, errors, fixtures and recorded traffic |
+| An agent with tools | Instructions planted in a ticket, log or page do not change its task or where it sends data; a forbidden write, an out-of-scope read and an outbound request all fail. Judge by the effect, not by what the agent says |
+| Limits | The documented rate, size and page limits, including what zero and negative values do |
 
-Fuzz a parser or decoder when hostile input, complexity, unsafe memory behavior, or prior crash history justifies it and a meaningful oracle exists. A no-crash property is only the floor when valid inputs also have semantic requirements.
+Fuzz a parser when hostile input or past crashes justify it.
 
-## Keep test controls from weakening the rule
+## Keep test setup from weakening the rule
 
-- A fake may control an external response or create two distinct tenants; it must not bypass the authorization or validation logic under test.
-- A test constructor or environment flag may control time, network responses, or scheduling. It must not disable authentication, tenant checks, input validation, rate limits, or business rules.
-- Use real middleware, router, database, browser, or network behavior when that behavior is part of the claim. If the dependency is replaced, state what the test cannot prove.
-- Do not use production credentials, customer data, destructive actions, or uncontrolled fault injection as ordinary test setup. Use isolated resources and approved, sanitized fixtures.
-- Avoid asserting internal call choreography unless the interaction is itself a security contract. Prefer protected state, response, and side-effect evidence.
+- A fake may control an outside response or create a second tenant. It must not replace the permission or validation code under test.
+- Control time, network and scheduling through dependencies the production code already takes. Do not add a constructor, field, flag or environment variable that only tests use, and never one that turns off a check.
+- Use no production credentials or customer data.
 
-## Review the security oracle
-
-Before accepting a test, name the plausible exploit or data exposure it should catch. Check whether the subject is the real production path, the allowed case remains allowed, the denied case reaches the intended guard, and the forbidden effect is observed through an independent boundary. For custom scanners, validators, policy checkers, and test helpers, use known-good and known-bad examples; add near misses when false positives are plausible.
-
-Report the threat and surfaces assessed, the enforcement layer exercised, important allow/deny cases, durable or externally visible effects, dependency fidelity, unavailable evidence, and unresolved policy. Do not claim a general security audit from a few tests or a passing scanner alone.
+Report the threats covered, the layer exercised, and what stays unproven. A few tests or a clean scanner are not a security audit.

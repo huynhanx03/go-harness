@@ -4,14 +4,17 @@ Use the project's existing dependency and construction conventions. Apply the fo
 
 ## Module changes
 
-- Inspect the selected module versions and supported Go version before using an API. Review go.mod and go.sum changes, including transitive upgrades and major version import paths.
+- Inspect the selected module versions and supported Go version before using an API. Review go.mod and go.sum changes, including transitive upgrades and major version import paths. go.sum can list versions the build does not select.
 - Prefer the standard library when it meets the contract. Evaluate a new dependency against the actual need, maintenance, compatibility and security. Preserve pinned tool versions and the project's update process.
-- Check local replace directives and workspace modules against the release build. For a vulnerability finding, inspect the affected version and reachable call path. Record uncertainty when analysis cannot see dynamic calls.
+- A replace directive applies only when its module is the one being built. It works in a service's own go.mod, but a library's users never see it. Keep replacements that point to a local path out of release builds.
+- Check a workspace module on its own, for example with GOWORK=off, when it is published independently.
+- For a dependency change or a requested vulnerability assessment, consider govulncheck under the applicable build configuration. Review whether the vulnerable code is reachable before prioritizing. It can miss calls made through reflection, and a clean result does not prove the absence of vulnerabilities.
 
 ## Construction and shutdown
 
 - Construct dependencies at the application boundary in dependency order. Pass the needed dependency to the consumer. Keep service containers out of business methods.
-- When a constructor acquires resources, release earlier acquisitions on partial failure. Start long-running work through a lifecycle owner and stop it before closing its dependencies.
+- Reuse clients and connection pools for the service lifetime and name the owner that closes them. Keep transaction-scoped handles within the transaction.
+- When a constructor acquires resources, release earlier acquisitions in reverse order on partial failure. Start long-running work through a lifecycle owner and stop it before closing its dependencies.
 - With a code generation tool, change the source providers and regenerate through the pinned workflow. With lifecycle frameworks, respect hook deadlines and ensure stop waits for owned workers.
 
 ## Caches

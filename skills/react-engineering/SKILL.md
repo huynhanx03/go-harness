@@ -1,32 +1,34 @@
 ---
 name: react-engineering
-description: Use when building, refactoring, or reviewing React components, hooks, state ownership, data flow, Next.js boundaries, or frontend performance. For visual direction and UI polish, use frontend-ui-ux.
+description: Builds, refactors and reviews React code in Vite or Next.js, covering components, hooks, state, data fetching, forms, bundle size and speed. Use when the user works on .tsx or .jsx files, pastes a React error, warning or diff, or reports a slow page, extra re-renders, repeated requests or a large bundle. For layout, visual style, accessibility and charts, use frontend-ui-ux.
 ---
 
 # React Engineering
 
-Build React features around clear state ownership, stable component contracts, truthful async states, and measured performance. Follow the project's React, router, data, form, and component-library conventions before introducing a new pattern.
+Build React features with one owner per piece of state, reused components, honest async states and measured performance. Follow the project's React, router, data, form and component conventions before adding a new one. Repository instructions win over every default here.
 
 ## Workflow
 
-1. Inspect the applicable `AGENTS.md` or `CLAUDE.md`, `package.json`, lockfile, route structure, nearby feature code, and existing query, form, and UI libraries. Confirm the installed React and framework versions before using version-specific APIs.
-2. Classify the work: component behavior, reusable API, state flow, data loading, Next.js rendering boundary, or measured performance issue.
-3. Trace each value to its source of truth. Keep server data, URL state, form drafts, and temporary interaction state distinct. Preserve loading, partial, empty, denied, and error states instead of coercing missing data into valid-looking defaults.
-4. Read only the references that match the task:
+1. Read the repository instructions, `package.json`, the lockfile, `components.json` when present, and one neighboring feature. Note the installed major versions of React, the framework, the query library and Tailwind; examples below depend on them.
+2. Look for the component, hook, query or helper that already does the job. Follow the [reuse order](references/component-composition.md#reuse-before-building) before writing a new one.
+3. Trace each value to its source of truth. Keep server data, URL state, form drafts and temporary interaction state apart.
+4. Read only the reference the task needs:
 
    | Task | Read |
    | --- | --- |
-   | Render behavior, hooks, state, effects, identity | [React foundations](references/react-foundations.md) |
-   | Reusable components, props, composition, state ownership | [Component composition](references/component-composition.md) |
-   | Queries, mutations, Vite, Next.js server/client boundaries | [Data and frameworks](references/data-and-frameworks.md) |
-   | Waterfalls, bundles, rerenders, responsiveness, profiling | [Performance playbook](references/performance-playbook.md) |
-   | React or Next.js APIs that differ by version | [Version-sensitive APIs](references/version-sensitive-apis.md) |
+   | Rendering, hooks, state ownership, Effects, keys | [React foundations](references/react-foundations.md) |
+   | Reuse order, shadcn/ui, Tailwind repetition, component APIs | [Component composition](references/component-composition.md) |
+   | Queries, mutations, route loaders, Vite SPA, Next.js boundaries | [Data and frameworks](references/data-and-frameworks.md) |
+   | Speed limits, waterfalls, bundles, images, fonts, re-renders | [Performance playbook](references/performance-playbook.md) |
+   | APIs that differ by version, React Compiler setup | [Version-sensitive APIs](references/version-sensitive-apis.md) |
 
-5. Implement the smallest change that fits the existing feature boundary. Reuse installed primitives and libraries. Add an abstraction when a second real use or a meaningful state boundary justifies it.
-6. Verify the behavior at the layer that owns it. Follow repository test rules, exercise affected pending/error/empty/permission paths, and inspect the rendered route when UI behavior changes. Claim a performance improvement only with a before-and-after measurement.
+5. Make the smallest change that fits the feature. Extract a component or hook at its second real use, not before.
+6. Verify at the layer that owns the behavior. Exercise the pending, empty, error and permission paths the change touches, look at the rendered route when the UI changed, and claim a speed-up only with a before-and-after measurement.
 
-For visual hierarchy, art direction, responsive styling, accessibility, shadcn styling, or screenshot critique, use `frontend-ui-ux`. When both visual design and React implementation change, use both skills and keep each concern in its owning guide.
+When a choice is unclear and nobody can answer, copy the nearest existing feature, state the assumption and continue. Stop only for a destructive step, or for a dependency or framework upgrade the request did not ask for.
 
-## Review contract
+## Review
 
-Report concrete defects before refactor ideas. For each finding, include the source location, the user-visible or runtime consequence, and the smallest correction that preserves the current architecture. Confirm API contracts and representative fixtures before treating an optional schema field as a supported runtime omission. Label speculative performance ideas as experiments, not defects. Do not prescribe memoization, context, compound components, or a framework migration without a reason visible in the code or measurements.
+Report defects before refactor ideas. For each one give the location, what the user or runtime experiences, and the smallest correction that keeps the current architecture. "No findings" is a valid result.
+
+Before calling an optional field a runtime gap, check the API contract and a representative fixture. Label unmeasured performance ideas as experiments. Do not ask for memoization, context, compound components or a migration without a reason visible in the code or in a measurement.

@@ -1,25 +1,45 @@
 # Version-Sensitive React and Next.js APIs
 
-Read this guide only when code depends on an API whose availability or behavior changes by React or Next.js version. Check the installed dependency and current project configuration; do not infer the version from a remembered example.
+Read this guide when code depends on an API that changes by version, or when setting up React Compiler. Check the installed version in the lockfile; do not infer it from a remembered example. If an API is missing, use the established equivalent. Upgrading is a separate change.
 
-## Compatibility check
+| Feature | Available | Decision |
+| --- | --- | --- |
+| `ref` as a normal prop | React 19 | On React 18, expose refs with `forwardRef`. |
+| `<ThemeContext value={...}>` | React 19 | Older versions use `<ThemeContext.Provider value={...}>`. |
+| `use(context)`, `use(promise)` | React 19 | `useContext` stays valid. Choose `use` when it must be called conditionally or must read a cached Promise. |
+| `useEffectEvent` | React 19.2 | Only for event logic that an Effect calls and that must not re-run it. Do not hide a real dependency, call it during render or pass it to a child. |
+| `<Activity>` | React 19.2 | Hides a subtree and keeps its state. Not a default replacement for conditional rendering. |
+| `<ViewTransition>` | React 19.3 | For real continuity between two views. Older versions: CSS or no transition. |
+| React Compiler | React 17 or later, best on 19 | See below. |
+| React Server Components | Patched releases only | Packages before 19.0.4, 19.1.5 and 19.2.4 have known security holes; use the latest patch of the installed line. An app without React server code is not affected. |
+| `next/image` `preload` | Next.js 16 | Replaces the deprecated `priority` prop. |
+| `error.tsx` `retry` | Next.js 16.3 | Preferred over `reset` when the failed content must be fetched again. |
+| Next.js caching, server actions, route APIs | Varies | Follow the installed version, router mode and configuration. |
 
-Inspect `react`, `react-dom`, `next`, their lockfile versions, the router mode, compiler settings, and relevant lint rules. Keep new code compatible with the deployed version and the project's supported browsers. When an API is not available or configured, use the established equivalent instead of upgrading dependencies as an incidental refactor.
+## React Compiler
 
-| Feature | Compatibility decision |
-| --- | --- |
-| `ref` passed as a normal prop | React 19+. React 18 function components that expose refs use `forwardRef`. |
-| `<Context value={...}>` provider shorthand | React 19+. Older versions use `<Context.Provider value={...}>`. |
-| `useContext(Context)` | Supported; remains a valid standard API. |
-| `use(Context)` | React 19 API for reading a context or a cached Promise during render. It has different Suspense behavior and is not a replacement instruction for every `useContext` call. |
-| `useEffectEvent` | Confirm support in the installed React and hooks linter. Use only for non-reactive logic called locally from an Effect; never to hide a dependency or pass it as a component callback. |
-| `<Activity>` | Confirm the installed React includes it and that preserving hidden subtree state is desired. It is not a default replacement for conditional rendering. |
-| React Compiler or compiler directives | Use only when configured and supported by the build. Do not add directives to a project that does not compile them. |
-| Next.js caching, server actions, and route APIs | Follow the installed Next.js version, router mode, and project configuration. Older examples may have different defaults. |
+**New app:** turn it on from the start. **Existing app:** use it only when it is already configured, or when the task is to adopt it. Never add it as a side effect of a feature. Leave existing `useMemo` and `useCallback` calls alone unless you test their removal.
+
+Vite with `@vitejs/plugin-react` 6 or later needs the dev dependencies `babel-plugin-react-compiler` and `@rolldown/plugin-babel`:
+
+```js
+// vite.config.js
+import { defineConfig } from "vite"
+import react, { reactCompilerPreset } from "@vitejs/plugin-react"
+import babel from "@rolldown/plugin-babel"
+
+export default defineConfig({
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
+})
+```
+
+Earlier plugin versions take it inline: `react({ babel: { plugins: ["babel-plugin-react-compiler"] } })`. The compiler must be the first Babel plugin. React 17 and 18 need extra configuration; check the compiler docs.
+
+Turn on the `recommended` preset of `eslint-plugin-react-hooks` as well. It reports code the compiler has to skip, and it helps even without the compiler. Fix the code instead of silencing the rule.
 
 ## React 18 and 19 examples
 
-React 19 allows a function component to accept `ref` as a prop:
+React 19 passes `ref` like any other prop:
 
 ```tsx
 type SearchInputProps = React.ComponentProps<"input">
@@ -29,29 +49,10 @@ function SearchInput({ ref, ...props }: SearchInputProps) {
 }
 ```
 
-In a React 18 project, expose the ref through `forwardRef` as its existing components do. Do not modernize a shared library API without checking its peer dependency range and consumers.
+Before changing a shared library component this way, check its peer dependency range and its consumers.
 
-React 19 also permits the context object itself as a provider. The hook remains familiar:
+`use(promise)` needs a stable, cached Promise. A Promise created during a client render suspends again and again; let the framework or query library own it.
 
-```tsx
-function ThemeLabel() {
-  const theme = useContext(ThemeContext)
-  return <span data-theme={theme}>Current theme</span>
-}
-```
+## Keep framework patterns apart
 
-`use(Context)` is useful for patterns that need its conditional-call capability, and `use(promise)` integrates with Suspense when passed a stable, cached Promise. Creating a new Promise in a client component's render can repeatedly suspend. Prefer a framework or query library that owns data caching for ordinary application requests.
-
-`useEffectEvent` has a narrow purpose: an Effect may need to read the latest value for event logic without resubscribing. Keep actual synchronization inputs in the dependency list. The API is not a general stable callback and cannot be called from rendering or passed to a child component.
-
-## Keep framework migration out of feature work
-
-Do not copy a Next.js Server Component pattern into a Vite SPA, or a Vite query hook into a server component without a client boundary. Do not copy cache defaults, dynamic import APIs, resource hints, or route conventions across versions. Verify a version-sensitive decision against the installed project's official docs and test its production build.
-
-### Official references
-
-- [React `useContext`](https://react.dev/reference/react/useContext)
-- [React `use`](https://react.dev/reference/react/use)
-- [React `useEffectEvent`](https://react.dev/reference/react/useEffectEvent)
-- [React `Activity`](https://react.dev/reference/react/Activity)
-- [Next.js App Router](https://nextjs.org/docs/app)
+Do not copy a Server Component pattern into a Vite SPA, or a query hook into a Server Component. Cache defaults, dynamic import APIs, resource hints and route conventions do not carry over between frameworks or major versions. Check the installed version's docs and test the production build.
